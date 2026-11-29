@@ -1,0 +1,15 @@
+{
+  "id": "bookmarks-search",
+  "title": "Search",
+  "includes": ["*.txt"],
+  "comment_prefixes": ["#"],
+  "rules": [
+    {
+      "match": "^(?P<value>\\w+://\\S*%s\\S*)(?:\\s+(?P<right>.+))?$",
+      "left": "{value}",
+      "right": "{right}",
+      "value": "{value}"
+    }
+  ],
+  "action": "search"
+}

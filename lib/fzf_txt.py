@@ -100,17 +100,28 @@ def excluded(path: str, patterns: list[str]) -> bool:
         elif any(ch in pattern for ch in "*?["):
             if fnmatch.fnmatch(basename, pattern):
                 return True
-        elif basename == pattern or fnmatch.fnmatch(basename, pattern + "*") or pattern in segments[:-1]:
+        elif (
+            basename == pattern
+            or fnmatch.fnmatch(basename, pattern + "*")
+            or pattern in segments[:-1]
+        ):
             return True
     return False
 
 
 def included(name: str, patterns: list[str]) -> bool:
-    return any(fnmatch.fnmatch(name.casefold(), pattern.casefold()) for pattern in patterns)
+    return any(
+        fnmatch.fnmatch(name.casefold(), pattern.casefold()) for pattern in patterns
+    )
 
 
-def discover_files(files: list[str], directories: list[str], includes: list[str],
-                   excludes: list[str], allow_missing: bool) -> list[str]:
+def discover_files(
+    files: list[str],
+    directories: list[str],
+    includes: list[str],
+    excludes: list[str],
+    allow_missing: bool,
+) -> list[str]:
     result: list[str] = []
     seen: set[str] = set()
 
@@ -168,7 +179,12 @@ def normalize_fzf_args(values: list[str]) -> list[str]:
     return out
 
 
-def select(entries: list[Entry], args: argparse.Namespace, prompt: str) -> list[str]:
+def select(
+    entries: list[Entry],
+    args: argparse.Namespace,
+    prompt: str,
+    prefill_query: bool = True,
+) -> list[str]:
     if not entries:
         return []
     executable = os.environ.get("FZF_BIN", "fzf")
@@ -176,11 +192,18 @@ def select(entries: list[Entry], args: argparse.Namespace, prompt: str) -> list[
         raise RuntimeError("fzf was not found; install fzf or set FZF_BIN")
     rows = ["\t".join((clean_field(e.display), clean_field(e.value))) for e in entries]
     fzf_args = normalize_fzf_args(args.fzf_arg)
-    multi = args.multi or any(a in ("--multi", "-m") or a.startswith("--multi=") for a in fzf_args)
+    multi = args.multi or any(
+        a in ("--multi", "-m") or a.startswith("--multi=") for a in fzf_args
+    )
     command = [
-        executable, "--height=80%", "--layout=reverse", "-i",
-        "--delimiter=\t", "--with-nth=1", f"--prompt={prompt}",
-        "--query=" + " ".join(args.query).strip(),
+        executable,
+        "--height=80%",
+        "--layout=reverse",
+        "-i",
+        "--delimiter=\t",
+        "--with-nth=1",
+        f"--prompt={prompt}",
+        "--query=" + (" ".join(args.query).strip() if prefill_query else ""),
     ]
     if args.exact:
         command.append("--exact")
@@ -189,24 +212,44 @@ def select(entries: list[Entry], args: argparse.Namespace, prompt: str) -> list[
     if args.no_sort:
         command.append("--no-sort")
     command.extend(fzf_args)
-    process = subprocess.run(command, input="\n".join(rows) + "\n", text=True,
-                             encoding="utf-8", errors="replace", capture_output=True)
+    process = subprocess.run(
+        command,
+        input="\n".join(rows) + "\n",
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        capture_output=True,
+    )
     if process.returncode in (1, 130):
         return []
     if process.returncode:
-        raise RuntimeError(process.stderr.strip() or f"fzf exited with status {process.returncode}")
-    return [line.split("\t", 1)[1] for line in process.stdout.splitlines() if "\t" in line]
+        raise RuntimeError(
+            process.stderr.strip() or f"fzf exited with status {process.returncode}"
+        )
+    return [
+        line.split("\t", 1)[1] for line in process.stdout.splitlines() if "\t" in line
+    ]
 
 
 def _powershell_clipboard(text: str, executable: str) -> bool:
     payload = base64.b64encode(text.encode("utf-8")).decode("ascii")
-    script = ("$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + payload + "'));"
-              "Set-Clipboard -Value $t")
-    options: dict = {"check": True, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    script = (
+        "$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('"
+        + payload
+        + "'));"
+        "Set-Clipboard -Value $t"
+    )
+    options: dict = {
+        "check": True,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+    }
     if os.name == "nt":
         options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        subprocess.run([executable, "-NoProfile", "-NonInteractive", "-Command", script], **options)
+        subprocess.run(
+            [executable, "-NoProfile", "-NonInteractive", "-Command", script], **options
+        )
         return True
     except (OSError, subprocess.CalledProcessError):
         return False
@@ -215,7 +258,11 @@ def _powershell_clipboard(text: str, executable: str) -> bool:
 def copy_clipboard(text: str) -> None:
     if os.name == "nt" and _powershell_clipboard(text, "powershell"):
         return
-    if os.name != "nt" and shutil.which("powershell.exe") and _powershell_clipboard(text, "powershell.exe"):
+    if (
+        os.name != "nt"
+        and shutil.which("powershell.exe")
+        and _powershell_clipboard(text, "powershell.exe")
+    ):
         return
     candidates: list[list[str]] = []
     if os.name == "nt":
@@ -227,13 +274,23 @@ def copy_clipboard(text: str) -> None:
             candidates.append(["pbcopy"])
         if os.environ.get("WAYLAND_DISPLAY"):
             candidates.append(["wl-copy"])
-        candidates.extend([["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]])
+        candidates.extend(
+            [["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]]
+        )
     for command in candidates:
         if not shutil.which(command[0]):
             continue
         try:
-            subprocess.run(command, input=text, text=True, encoding="utf-8", errors="replace",
-                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(
+                command,
+                input=text,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
             return
         except (OSError, subprocess.CalledProcessError):
             pass
@@ -254,11 +311,19 @@ def open_target(target: str) -> None:
     if os.name == "nt":
         os.startfile(path)  # type: ignore[attr-defined]
     elif sys.platform == "darwin":
-        subprocess.Popen(["open", path], stdin=subprocess.DEVNULL,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(
+            ["open", path],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
     else:
-        subprocess.Popen(["xdg-open", path], stdin=subprocess.DEVNULL,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(
+            ["xdg-open", path],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
 
 
 class _Fields(dict):
@@ -292,7 +357,9 @@ def parse_file_meta(lines) -> FileMeta:
             continue
         key = match.group("key").strip().casefold()
         found.setdefault(key, set()).update(
-            item.strip().casefold() for item in match.group("rest").split(",") if item.strip()
+            item.strip().casefold()
+            for item in match.group("rest").split(",")
+            if item.strip()
         )
     return FileMeta({key: frozenset(values) for key, values in found.items()})
 
@@ -313,20 +380,26 @@ def fields_for_line(line: str, rule: Rule) -> dict | None:
 
 def eval_line(line: str, fmt: FormatSpec, meta: FileMeta, width: int) -> Entry | None:
     text = line.strip()
-    if not text or any(prefix and text.startswith(prefix) for prefix in fmt.comment_prefixes):
+    if not text or any(
+        prefix and text.startswith(prefix) for prefix in fmt.comment_prefixes
+    ):
         return None
     for rule in fmt.rules:
         fields = fields_for_line(text, rule)
         if fields is None:
             continue
-        if rule.guard and not group_allowed(meta, fmt.header, fields.get(rule.guard, "")):
+        if rule.guard and not group_allowed(
+            meta, fmt.header, fields.get(rule.guard, "")
+        ):
             return None
         fields["line"] = line
         value = render(rule.value, fields).strip()
         if not value:
             return None
         if rule.left is not None:
-            display = fit(render(rule.left, fields), render(rule.right or "", fields), width)
+            display = fit(
+                render(rule.left, fields), render(rule.right or "", fields), width
+            )
         else:
             display = render(rule.display or "{line}", fields)
         return Entry(display, value)
@@ -342,20 +415,93 @@ def action_open_url(values: list[str]) -> None:
         open_target(url)
 
 
-ACTIONS = {"copy": action_copy, "open_url": action_open_url}
+ENV_REF = re.compile(r"\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def expand_env(text: str) -> str:
+    def replace(match: re.Match) -> str:
+        name = match.group(1)
+        if name in os.environ:
+            return os.environ[name]
+        upper = name.upper()
+        if upper in os.environ:
+            return os.environ[upper]
+        raise RuntimeError(f"Environment variable not set: {name}")
+
+    return ENV_REF.sub(replace, text)
+
+
+def action_run(values: list[str]) -> None:
+    for value in values:
+        command = expand_env(re.sub(r'\\(["\\])', r"\1", value))
+        status = subprocess.run(["bash", "-c", command]).returncode
+        if status:
+            raise RuntimeError(f"Command exited with status {status}: {command}")
+
+
+def prompt_query() -> str:
+    executable = os.environ.get("FZF_BIN", "fzf")
+    command = [
+        executable,
+        "--print-query",
+        "--no-info",
+        "--height=20%",
+        "--layout=reverse",
+        "--prompt=Query> ",
+        "--header=Search text, Enter to confirm",
+    ]
+    process = subprocess.run(
+        command,
+        input="",
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        capture_output=True,
+    )
+    if process.returncode in (2, 130):
+        return ""
+    if process.returncode not in (0, 1):
+        raise RuntimeError(
+            process.stderr.strip() or f"fzf exited with status {process.returncode}"
+        )
+    lines = process.stdout.splitlines()
+    return lines[0].strip() if lines else ""
+
+
+def open_in_browser(url: str) -> None:
+    configured = os.environ.get("SEARCH_BROWSER", "").strip()
+    if not configured:
+        webbrowser.open(url)
+        return
+    subprocess.Popen(
+        shlex.split(configured) + [url],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def search_urls(templates: list[str], query: str) -> list[str]:
+    encoded = urllib.parse.quote_plus(query)
+    return [template.replace("%s", encoded) for template in templates]
+
+
+ACTIONS = {"copy": action_copy, "open_url": action_open_url, "run": action_run}
 
 
 def compile_format(raw: dict) -> FormatSpec:
     rules = []
     for item in raw["rules"]:
-        rules.append(Rule(
-            regex=re.compile(item["match"]),
-            value=item["value"],
-            display=item.get("display"),
-            left=item.get("left"),
-            right=item.get("right"),
-            guard=item.get("guard"),
-        ))
+        rules.append(
+            Rule(
+                regex=re.compile(item["match"]),
+                value=item["value"],
+                display=item.get("display"),
+                left=item.get("left"),
+                right=item.get("right"),
+                guard=item.get("guard"),
+            )
+        )
     return FormatSpec(
         id=raw["id"],
         title=raw.get("title", raw["id"]),
@@ -384,7 +530,9 @@ def load_formats(extra: list[str]) -> dict[str, FormatSpec]:
 def add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("query", nargs="*")
     parser.add_argument("-f", "--file", dest="files", action="append", default=[])
-    parser.add_argument("-d", "--directory", dest="directories", action="append", default=[])
+    parser.add_argument(
+        "-d", "--directory", dest="directories", action="append", default=[]
+    )
     parser.add_argument("--exclude", dest="excludes", action="append", default=[])
     parser.add_argument("--print", dest="print_only", action="store_true")
     parser.add_argument("--exact", action="store_true")
@@ -394,19 +542,25 @@ def add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--list-files", action="store_true")
 
 
-def files_from_options(args: argparse.Namespace, fmt: FormatSpec, count_line) -> list[str]:
+def files_from_options(
+    args: argparse.Namespace, fmt: FormatSpec, count_line
+) -> list[str]:
     directories = args.directories
     used_default = False
     if not args.files and not directories:
         base = os.environ.get("USERHOME") or str(Path.home())
         directories = [os.path.join(base, "Share", "files", fmt.id)]
         used_default = True
-    paths = discover_files(args.files, directories, list(fmt.includes), args.excludes, used_default)
+    paths = discover_files(
+        args.files, directories, list(fmt.includes), args.excludes, used_default
+    )
     if args.list_files:
         for path in paths:
             with open(path, "r", encoding="utf-8-sig") as handle:
                 lines = [line.rstrip("\r\n") for line in handle]
-            print(f"{len(lines):>6} lines  valid={sum(1 for line in lines if count_line(line, path))}  {path}")
+            print(
+                f"{len(lines):>6} lines  valid={sum(1 for line in lines if count_line(line, path))}  {path}"
+            )
         print(f"-- {len(paths)} file(s) discovered")
         raise SystemExit(0)
     return paths
@@ -423,14 +577,18 @@ def run(fmt: FormatSpec, argv: list[str]) -> int:
         if path not in cache:
             try:
                 with open(path, "r", encoding="utf-8-sig") as handle:
-                    cache[path] = parse_file_meta(line.rstrip("\r\n") for line in handle)
+                    cache[path] = parse_file_meta(
+                        line.rstrip("\r\n") for line in handle
+                    )
             except OSError:
                 cache[path] = EMPTY_META
         return cache[path]
 
     try:
         files = files_from_options(
-            args, fmt, lambda line, path: eval_line(line, fmt, meta_for(path), width) is not None
+            args,
+            fmt,
+            lambda line, path: eval_line(line, fmt, meta_for(path), width) is not None,
         )
         entries: list[Entry] = []
         for path in files:
@@ -440,10 +598,22 @@ def run(fmt: FormatSpec, argv: list[str]) -> int:
                     entries.append(entry)
         if not entries:
             raise RuntimeError(f"No {fmt.id} entries found")
-        values = select(entries, args, f"{fmt.title}> ")
+        values = select(entries, args, f"{fmt.title}> ", fmt.action != "search")
         if not values:
             return 0
-        if args.print_only:
+        if fmt.action == "search":
+            query = " ".join(args.query).strip()
+            if not query and any("%s" in value for value in values):
+                query = prompt_query()
+                if not query:
+                    return 0
+            urls = search_urls(values, query)
+            if args.print_only:
+                print("\n".join(urls))
+            else:
+                for url in urls:
+                    open_in_browser(url)
+        elif args.print_only:
             print("\n".join(values))
         else:
             ACTIONS[fmt.action](values)
@@ -481,15 +651,21 @@ def main() -> int:
             for name, spec in sorted(formats.items()):
                 print(f"{name:<14} {len(spec.rules)} rules  action={spec.action}")
             return 0
-        print("Usage: fzf_txt.py {bookmarks|cheatsheets|commands|shortcuts} [args...]")
+        print("Usage: fzf_txt.py FORMAT [args...]")
         print("Formats: " + ", ".join(sorted(formats)))
         return 0
     if not argv:
-        print("Usage: fzf_txt.py {bookmarks|cheatsheets|commands|shortcuts} [args...]", file=sys.stderr)
+        print(
+            "Usage: fzf_txt.py FORMAT [args...]",
+            file=sys.stderr,
+        )
         return 2
     fmt = formats.get(argv[0])
     if fmt is None:
-        print(f"Unknown format: {argv[0]}. Available: {', '.join(sorted(formats))}", file=sys.stderr)
+        print(
+            f"Unknown format: {argv[0]}. Available: {', '.join(sorted(formats))}",
+            file=sys.stderr,
+        )
         return 2
     return run(fmt, argv[1:])
 
