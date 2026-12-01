@@ -6,8 +6,7 @@
   "rules": [
     {
       "match": "^(?P<left>.*?)\\s+#\\s+(?P<right>.+)$",
-      "left": "{left}",
-      "right": "{right}",
+      "display": "{left} # {right}",
       "value": "{right}"
     }
   ],

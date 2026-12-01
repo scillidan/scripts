@@ -8,6 +8,7 @@
       "match": "^(?P<value>\\w+://\\S*%s\\S*)(?:\\s+(?P<right>.+))?$",
       "left": "{value}",
       "right": "{right}",
+      "hide": "https?://",
       "value": "{value}"
     }
   ],

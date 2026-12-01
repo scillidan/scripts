@@ -10,12 +10,13 @@ search="${FZF_SEARCH:-}"
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 	--search)
-		[[ $# -ge 2 ]] || {
-			echo "--search: missing value" >&2
-			exit 2
-		}
-		search="$2"
-		shift 2
+		# A bare --search ("start with typing") is allowed; a following option is not its value.
+		if [[ $# -ge 2 && "$2" != --* ]]; then
+			search="$2"
+			shift 2
+		else
+			shift
+		fi
 		;;
 	*)
 		echo "Unknown argument: $1" >&2

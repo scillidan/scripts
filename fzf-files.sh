@@ -24,10 +24,11 @@ FILTER_CMD="rg -F {q} || rg {q}"
 
 expand_path() {
 	local path="$1"
+	# Aliases are shared with Linux, so $NAME expands from the environment.
 	path="${path/#~/${HOME}}"
 	# No eval: cmd/clink-substituted Windows paths would lose backslashes.
 	path="${path//\\//}"
-	printf '%s\n' "$path"
+	printf '%s\n' "$path" | envsubst
 }
 
 get_target_dir() {
@@ -88,8 +89,13 @@ main() {
 			shift
 			;;
 		--search)
-			search="${2:-}"
-			shift 2
+			# A bare --search ("start with typing") is allowed; a following option is not its value.
+			if [[ $# -ge 2 && "$2" != --* ]]; then
+				search="$2"
+				shift 2
+			else
+				shift
+			fi
 			;;
 		--search=*)
 			search="${1#*=}"
@@ -108,7 +114,7 @@ main() {
 	# --search: reload the list from the query instead of letting the default fuzzy
 	# filter pre-narrow it; rg's literal-then-fuzzy fallback keeps it a superset.
 	if [[ -n "$search" ]]; then
-		FZF_CMD="$FZF_CMD --bind 'change:reload-sync($FILTER_CMD)' --print-query --query '$search'"
+		FZF_CMD="$FZF_CMD --bind 'change:reload-sync($FILTER_CMD)' --print-query --query $(printf '%q' "$search")"
 	fi
 
 	cd "$target_dir" && eval "$FZF_CMD"

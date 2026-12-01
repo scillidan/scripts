@@ -44,12 +44,15 @@ query="${FZF_SEARCH:-}"
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 	--path | --search)
-		if [[ $# -lt 2 ]]; then
-			echo "Missing value for $1" >&2
-			exit 2
+		# A bare --search ("start with typing") is allowed; a following option is not its value.
+		if [[ $# -ge 2 && "$2" != --* ]]; then
+			flag="$1" value="$2"
+			shift 2
+		else
+			flag="$1" value=""
+			shift
 		fi
-		[[ "$1" == "--path" ]] && dir="$2" || query="$2"
-		shift 2
+		[[ "$flag" == "--path" ]] && dir="$value" || query="$value"
 		;;
 	--path=*)
 		dir="${1#*=}"
@@ -59,14 +62,21 @@ while [[ $# -gt 0 ]]; do
 		query="${1#*=}"
 		shift
 		;;
-	*)
+	# fgf passes its directory positionally; a bare --search above takes the empty branch.
+	-*)
 		echo "Unknown argument: $1" >&2
 		exit 2
+		;;
+	*)
+		dir="$1"
+		shift
 		;;
 	esac
 done
 if [[ -n "$dir" ]]; then
 	dir="${dir//\\//}"
+	# Aliases are shared with Linux, so $NAME expands from the environment.
+	dir=$(printf '%s\n' "$dir" | envsubst)
 	if [[ -d "$dir" ]]; then
 		cd "$dir"
 	else
@@ -98,7 +108,7 @@ BIND_NAV="--bind 'ctrl-o:execute(nvim +{2} {1})+abort,ctrl-k:preview-up,ctrl-j:p
 #    default (66%) first would make the first press a no-op.
 BIND_TOGGLE="--bind 'ctrl-\\:change-preview-window(down,80%,border-top,+{2}+3/3,~2|down,66%,border-top,+{2}+3/3,~2)'"
 
-FZF_CMD="fzf $FLAG --prompt 'rg> ' --query '$query' $PREVIEW $PREVIEW_WINDOW $BIND_MODE $BIND_ENTER $BIND_NVIM $BIND_SUBL $BIND_NAV $BIND_TOGGLE"
+FZF_CMD="fzf $FLAG --prompt 'rg> ' --query $(printf '%q' "$query") $PREVIEW $PREVIEW_WINDOW $BIND_MODE $BIND_ENTER $BIND_NVIM $BIND_SUBL $BIND_NAV $BIND_TOGGLE"
 
 rm -rf "$TQDIR"
 eval "$FZF_CMD"

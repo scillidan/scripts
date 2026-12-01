@@ -33,6 +33,7 @@ class Rule:
     left: str | None
     right: str | None
     guard: str | None
+    hide: re.Pattern | None
 
 
 @dataclass(slots=True)
@@ -402,6 +403,8 @@ def eval_line(line: str, fmt: FormatSpec, meta: FileMeta, width: int) -> Entry |
             )
         else:
             display = render(rule.display or "{line}", fields)
+        if rule.hide:
+            display = rule.hide.sub("", display)
         return Entry(display, value)
     return None
 
@@ -518,6 +521,7 @@ def compile_format(raw: dict) -> FormatSpec:
                 left=item.get("left"),
                 right=item.get("right"),
                 guard=item.get("guard"),
+                hide=re.compile(item["hide"]) if item.get("hide") else None,
             )
         )
     return FormatSpec(
@@ -547,6 +551,13 @@ def load_formats(extra: list[str]) -> dict[str, FormatSpec]:
 
 def add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("query", nargs="*")
+    parser.add_argument(
+        "--search",
+        nargs="?",
+        const="",
+        default=None,
+        help="Pre-fill the filter; a bare --search starts with an empty query.",
+    )
     parser.add_argument("-f", "--file", dest="files", action="append", default=[])
     parser.add_argument(
         "-d", "--directory", dest="directories", action="append", default=[]
@@ -616,6 +627,7 @@ def run(fmt: FormatSpec, argv: list[str]) -> int:
                     entries.append(entry)
         if not entries:
             raise RuntimeError(f"No {fmt.id} entries found")
+        args.query = [args.search] if args.search is not None else args.query
         values = select(entries, args, f"{fmt.title}> ", fmt.action != "search")
         if not values:
             return 0
