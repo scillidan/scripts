@@ -15,9 +15,11 @@ exit /b %ERRORLEVEL%
 :launch
 if not defined USERHOME set "USERHOME=%USERPROFILE%"
 set "CONFIG=%USERHOME%\Share\dotfiles\.config\alacritty\alacritty.toml"
-
 if not exist "%CONFIG%" (
     echo alacritty.cmd: missing %CONFIG% >&2
     exit /b 1
 )
-alacritty-theme --config-file "%CONFIG%" --working-directory "%USERHOME%\Downloads" %* --command cmd.exe /k "%USERHOME%\Share\dotfiles.win\Scoop\clink\init.cmd"
+
+set "ALC_ARGS=%*"
+start "" /B %COMSPEC% /C ""%~dp0alacritty-boot.cmd""
+exit /b 0

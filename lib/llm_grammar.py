@@ -5,11 +5,12 @@
 # ]
 # ///
 
-# llm_grammar - Local LLM grammar checker via llama.cpp server
+# llm_grammar - LLM grammar checker via llama.cpp server or DeepSeek
 # Inspired by https://ollama.com/gnokit/improve-grammar
 # Authors: GLM-5.1🧙‍♂️, scillidan🤡
 #
-# Tested model: https://huggingface.co/gnokit/gemma_2b_coedit
+# Tested models: https://huggingface.co/gnokit/gemma_2b_coedit, deepseek-flash
+# Model names starting with deepseek- use the DeepSeek API (DEEPSEEK_API_KEY required).
 #
 # Usage:
 #   # Check a single sentence with gemma-2b-coedit and default prompt
@@ -31,8 +32,10 @@ import argparse
 import sys
 
 from llm_utils.llm_common import (
+    DEFAULT_DEEPSEEK_HOST,
+    DEFAULT_HOST,
     add_common_cli,
-    call_llamacpp,
+    call_llm_retry,
     emit,
     format_html,
     handle_llm_error,
@@ -54,9 +57,18 @@ def main():
         description="Grammar check text using local LLM (llama.cpp server)."
     )
     add_common_cli(parser)
-    parser.add_argument("--model", type=str, default=None, help="Model name sent to server (optional)")
-    parser.add_argument("--prompt", type=str, default=DEFAULT_PROMPT, help="Custom system prompt for grammar checking")
-    parser.add_argument("--original-text", action="store_true", help="Append original text")
+    parser.add_argument(
+        "--model", type=str, default=None, help="Model name sent to server (optional)"
+    )
+    parser.add_argument(
+        "--prompt",
+        type=str,
+        default=DEFAULT_PROMPT,
+        help="Custom system prompt for grammar checking",
+    )
+    parser.add_argument(
+        "--original-text", action="store_true", help="Append original text"
+    )
     parser.add_argument("--html", action="store_true", help="Output in HTML format")
     parser.add_argument("text", nargs="*", default="", help="Input text to check")
 
@@ -82,15 +94,24 @@ def main():
             print("Error: Input text cannot be empty", file=sys.stderr)
         sys.exit(1)
 
+    host = args.host
+
     if args.debug:
-        print(f"Host: {args.host}", file=sys.stderr)
+        print(f"Host: {host}", file=sys.stderr)
         print(f"Model: {args.model}", file=sys.stderr)
         print(f"Input length: {len(text)}", file=sys.stderr)
 
     try:
-        corrected = call_llamacpp(text, args.model, args.host, args.timeout, system_prompt=args.prompt, temperature=0.1)
+        corrected = call_llm_retry(
+            text,
+            args.model,
+            host,
+            args.timeout,
+            system_prompt=args.prompt,
+            temperature=0.1,
+        )
     except Exception as e:
-        handle_llm_error(e, args.silent, host=args.host)
+        handle_llm_error(e, args.silent, host=host)
         sys.exit(1)
 
     if args.html:

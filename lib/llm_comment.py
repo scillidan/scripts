@@ -5,13 +5,15 @@
 # ]
 # ///
 
-# llm_comment - Generate line-by-line comments for code via llama.cpp server
+# llm_comment - Generate line-by-line comments for code via llama.cpp server or DeepSeek
 # Authors: GLM-5.1🧙‍♂️, scillidan🤡
 #
-# Tested model: mistral-7b-instruct-v0.3
+# Tested models: mistral-7b-instruct-v0.3, deepseek-flash
+# Model names starting with deepseek- use the DeepSeek API (DEEPSEEK_API_KEY required).
 #
 # Usage:
 #   uv run llm_comment.py --host http://127.0.0.1:8080 --model mistral-7b-instruct-v0.3 "def foo(): pass"
+#   uv run llm_comment.py --model deepseek-flash "def foo(): pass"
 #   cat code.py | uv run llm_comment.py --stdin
 
 
@@ -19,8 +21,10 @@ import argparse
 import sys
 
 from llm_utils.llm_common import (
+    DEFAULT_DEEPSEEK_HOST,
+    DEFAULT_HOST,
     add_common_cli,
-    call_llamacpp,
+    call_llm_retry,
     emit,
     format_html,
     handle_llm_error,
@@ -43,8 +47,15 @@ def main():
         description="Generate line-by-line comments for code using local LLM."
     )
     add_common_cli(parser)
-    parser.add_argument("--model", type=str, default=DEFAULT_MODEL, help=f"Model name (default: {DEFAULT_MODEL})")
-    parser.add_argument("--original-text", action="store_true", help="Append original text")
+    parser.add_argument(
+        "--model",
+        type=str,
+        default=DEFAULT_MODEL,
+        help=f"Model name (default: {DEFAULT_MODEL})",
+    )
+    parser.add_argument(
+        "--original-text", action="store_true", help="Append original text"
+    )
     parser.add_argument("--html", action="store_true", help="Output in HTML format")
     parser.add_argument("text", nargs="*", default="", help="Input code to comment")
 
@@ -70,19 +81,24 @@ def main():
             print("Error: Input cannot be empty", file=sys.stderr)
         sys.exit(1)
 
+    host = args.host
+
     if args.debug:
-        print(f"Host: {args.host}", file=sys.stderr)
+        print(f"Host: {host}", file=sys.stderr)
         print(f"Model: {args.model}", file=sys.stderr)
         print(f"Input length: {len(text)}", file=sys.stderr)
 
     try:
-        result = call_llamacpp(
-            text, args.model, args.host, args.timeout,
+        result = call_llm_retry(
+            text,
+            args.model,
+            host,
+            args.timeout,
             system_prompt=DEFAULT_PROMPT,
             temperature=0.3,
         )
     except Exception as e:
-        handle_llm_error(e, args.silent, host=args.host)
+        handle_llm_error(e, args.silent, host=host)
         sys.exit(1)
 
     if args.html:

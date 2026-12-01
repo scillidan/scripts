@@ -2,6 +2,7 @@ import json
 import sys
 import io
 import os
+import time
 import unicodedata
 from typing import Optional
 
@@ -9,6 +10,14 @@ import requests
 
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+
+
+DEFAULT_HOST = "http://127.0.0.1:8080"
+DEFAULT_DEEPSEEK_HOST = "https://api.deepseek.com"
+DEEPSEEK_MODEL_PREFIX = "deepseek-"
+RETRY_DELAYS = (2, 4, 8)
+# DeepSeek expects bounded output; a too small value surfaces as truncation errors.
+DEEPSEEK_DEFAULT_MAX_TOKENS = 4096
 
 
 BAD_CHARS = [
@@ -144,14 +153,14 @@ def call_deepseek(
     *,
     system_prompt: Optional[str] = None,
     temperature: float = 0.3,
-    max_tokens: Optional[int] = 512,
+    max_tokens: Optional[int] = DEEPSEEK_DEFAULT_MAX_TOKENS,
 ) -> str:
     api_key = os.environ.get("DEEPSEEK_API_KEY")
     if not api_key:
         raise RuntimeError("DEEPSEEK_API_KEY is not set")
 
     base_url = (
-        host or os.environ.get("DEEPSEEK_BASE_URL") or "https://api.deepseek.com"
+        host or os.environ.get("DEEPSEEK_BASE_URL") or DEFAULT_DEEPSEEK_HOST
     ).rstrip("/")
     messages = []
     if system_prompt:
@@ -190,6 +199,70 @@ def call_deepseek(
     return content.strip()
 
 
+def llm_backend(model: Optional[str]) -> str:
+    """Pick the backend from the model name: deepseek-* goes to the DeepSeek API."""
+    return (
+        "deepseek" if model and model.startswith(DEEPSEEK_MODEL_PREFIX) else "llamacpp"
+    )
+
+
+def call_llm(
+    prompt: str,
+    model: Optional[str],
+    host: Optional[str],
+    timeout: int,
+    *,
+    system_prompt: Optional[str] = None,
+    temperature: float = 0.3,
+    max_tokens: int = 512,
+    backend: Optional[str] = None,
+) -> str:
+    """Call the backend implied by model, or the explicit backend."""
+    if (backend or llm_backend(model)) == "deepseek":
+        return call_deepseek(
+            prompt,
+            model,
+            host,
+            timeout,
+            system_prompt=system_prompt,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+    return call_llamacpp(
+        prompt,
+        model,
+        host or DEFAULT_HOST,
+        timeout,
+        system_prompt=system_prompt,
+        temperature=temperature,
+        max_tokens=max_tokens,
+    )
+
+
+def call_llm_retry(
+    prompt: str, model: Optional[str], host: Optional[str], timeout: int, **kwargs
+) -> str:
+    """call_llm with retries; client errors other than 429 are raised immediately."""
+    last_err = None
+    for attempt, delay_s in enumerate(RETRY_DELAYS, 1):
+        try:
+            return call_llm(prompt, model, host, timeout, **kwargs)
+        except Exception as e:
+            last_err = e
+            # Auth/config errors will not fix themselves.
+            if isinstance(e, RuntimeError) and "DEEPSEEK_API_KEY" in str(e):
+                raise
+            if isinstance(e, requests.exceptions.HTTPError):
+                status = e.response.status_code if e.response is not None else None
+                if status and 400 <= status < 500 and status != 429:
+                    raise
+            if attempt < len(RETRY_DELAYS):
+                time.sleep(delay_s)
+    raise RuntimeError(
+        f"{llm_backend(model)} error after {len(RETRY_DELAYS)} retries: {last_err}"
+    )
+
+
 def format_html(main_text: str, original: Optional[str] = None) -> str:
     lines = main_text.split("\n")
     parts = ['<div style="margin: 0; padding: 0;">']
@@ -221,15 +294,15 @@ def emit(text: str, utf16: bool = False):
         print(text)
 
 
-def add_common_cli(parser):
+def add_common_cli(parser, host: Optional[str] = None):
     parser.add_argument(
         "--host",
         type=str,
-        required=True,
-        help="llama.cpp server host, e.g. http://127.0.0.1:8080",
+        default=host,
+        help=f"llama.cpp server host or DeepSeek base URL (default: {host or DEFAULT_HOST})",
     )
     parser.add_argument(
-        "--timeout", type=int, default=30, help="Request timeout in seconds"
+        "--timeout", type=int, default=60, help="Request timeout in seconds"
     )
     parser.add_argument("--stdin", action="store_true", help="Read input from stdin")
     parser.add_argument(

@@ -5,10 +5,11 @@
 # ]
 # ///
 
-# llm_abbr - Local LLM abbreviation generator via llama.cpp server
+# llm_abbr - LLM abbreviation generator via llama.cpp server or DeepSeek
 # Authors: GLM-5.1🧙‍♂️, scillidan🤡
 #
-# Tested models: https://huggingface.co/unsloth/gemma-3-4b-it-qat-GGUF
+# Tested models: https://huggingface.co/unsloth/gemma-3-4b-it-qat-GGUF, deepseek-flash
+# Model names starting with deepseek- use the DeepSeek API (DEEPSEEK_API_KEY required).
 #
 # Usage:
 #   # Get abbreviation for a word or phrase
@@ -33,8 +34,10 @@ from pathlib import Path
 from typing import Optional
 
 from llm_utils.llm_common import (
+    DEFAULT_DEEPSEEK_HOST,
+    DEFAULT_HOST,
     add_common_cli,
-    call_llamacpp,
+    call_llm_retry,
     emit,
     format_html,
     handle_llm_error,
@@ -85,17 +88,38 @@ def main():
         description="Get abbreviation for words/phrases using local LLM with optional table caching."
     )
     add_common_cli(parser)
-    parser.add_argument("--model", type=str, default=None, help="Model name sent to server (optional)")
-    parser.add_argument("text", nargs="*", default="", help="Word or phrase to abbreviate")
-    parser.add_argument("--original-text", action="store_true", help="Append original text")
+    parser.add_argument(
+        "--model", type=str, default=None, help="Model name sent to server (optional)"
+    )
+    parser.add_argument(
+        "text", nargs="*", default="", help="Word or phrase to abbreviate"
+    )
+    parser.add_argument(
+        "--original-text", action="store_true", help="Append original text"
+    )
     parser.add_argument("--html", action="store_true", help="Output in HTML format")
-    parser.add_argument("--save-cache", action="store_true", help="Save LLM results to cache file for reuse")
-    parser.add_argument("--include", type=str, action="append", default=None,
-        help="User abbreviation table file, repeatable (pipe-delimited, priority over cache and LLM)")
-    parser.add_argument("--cache-file", type=str, default=None,
-        help=f"Cache file path (default: <script_dir>/{CACHE_FILE})")
+    parser.add_argument(
+        "--save-cache",
+        action="store_true",
+        help="Save LLM results to cache file for reuse",
+    )
+    parser.add_argument(
+        "--include",
+        type=str,
+        action="append",
+        default=None,
+        help="User abbreviation table file, repeatable (pipe-delimited, priority over cache and LLM)",
+    )
+    parser.add_argument(
+        "--cache-file",
+        type=str,
+        default=None,
+        help=f"Cache file path (default: <script_dir>/{CACHE_FILE})",
+    )
 
     args = parser.parse_args()
+
+    host = args.host
 
     if not args.stdin and not args.text:
         if not args.silent:
@@ -147,14 +171,17 @@ def main():
             if args.debug:
                 print(f"Asking LLM: '{normalized}'", file=sys.stderr)
             try:
-                abbr = call_llamacpp(
-                    normalized, args.model, args.host, args.timeout,
+                abbr = call_llm_retry(
+                    normalized,
+                    args.model,
+                    host,
+                    args.timeout,
                     system_prompt=DEFAULT_ABBR_PROMPT,
                     temperature=0.1,
                     max_tokens=50,
                 )
             except Exception as e:
-                handle_llm_error(e, args.silent, host=args.host)
+                handle_llm_error(e, args.silent, host=host)
                 sys.exit(1)
 
             abbr = abbr.strip("\"'.,;: ").lower()
@@ -168,7 +195,10 @@ def main():
             originals.append(input_text)
         else:
             if not args.silent:
-                print(f"Warning: No abbreviation generated for '{input_text}'", file=sys.stderr)
+                print(
+                    f"Warning: No abbreviation generated for '{input_text}'",
+                    file=sys.stderr,
+                )
 
     if not abbreviations:
         sys.exit(1)
@@ -177,7 +207,9 @@ def main():
     orig_text = "\n".join(originals)
 
     if args.html:
-        output = format_html(abbr_text, original=orig_text if args.original_text else None)
+        output = format_html(
+            abbr_text, original=orig_text if args.original_text else None
+        )
     else:
         output = abbr_text
         if args.original_text:

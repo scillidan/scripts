@@ -7,13 +7,15 @@
 # ]
 # ///
 
-# llm_trans - Local LLM translator via llama.cpp server
+# llm_trans - LLM translator via llama.cpp server or DeepSeek
 # Inspired by https://ollama.com/zongwei/gemma3-translator:4b
 # Authors: GLM-5.1🧙‍♂️, scillidan🤡
 #
 # Tested models:
 #   https://huggingface.co/unsloth/gemma-3-4b-it-qat-GGUF
 #   https://huggingface.co/unsloth/gemma-3-12b-it-GGUF
+#   deepseek-flash (DeepSeek API, DEEPSEEK_API_KEY required)
+# Model names starting with deepseek- use the DeepSeek API instead of llama.cpp.
 #
 # Usage:
 #   # Auto mode (detect language, match direction rules)
@@ -25,6 +27,7 @@
 #   cat file.txt | uv run llm_translate.py ... --stdin
 #
 # Changelog:
+# - v7: Support the DeepSeek backend via deepseek-* model names.
 # - v6: Extract common utilities to llm_utils.llm_common.
 # - v5: Replace --input-out with --auto-mode (no defaults) and --input/--output
 #   for explicit direction. Mutually exclusive.
@@ -49,8 +52,10 @@ from langdetect import detect, DetectorFactory
 from iso639 import Lang
 
 from llm_utils.llm_common import (
+    DEFAULT_DEEPSEEK_HOST,
+    DEFAULT_HOST,
     add_common_cli,
-    call_llamacpp,
+    call_llm_retry,
     emit,
     format_html,
     handle_llm_error,
@@ -201,7 +206,7 @@ def translate_line(text, model, host, prompt_template, src, tgt, timeout):
     if not norm:
         return text
     prompt = build_prompt(norm, src, tgt, prompt_template)
-    raw = call_llamacpp(prompt, model, host, timeout, temperature=0.2)
+    raw = call_llm_retry(prompt, model, host, timeout, temperature=0.2)
     translated = postprocess(raw)
     return normalize_text(translated) if translated else norm
 
@@ -311,8 +316,10 @@ def main():
             print("Error: Specify --auto-mode or --input/--output", file=sys.stderr)
         sys.exit(1)
 
+    host = args.host
+
     if args.debug:
-        print(f"Host: {args.host}", file=sys.stderr)
+        print(f"Host: {host}", file=sys.stderr)
         print(f"Model: {args.model}", file=sys.stderr)
         print(f"Prompt: {args.prompt}", file=sys.stderr)
         print(f"Direction: {lang_label(src)} -> {lang_label(tgt)}", file=sys.stderr)
@@ -322,14 +329,14 @@ def main():
         translated = translate_multiline(
             input_text,
             args.model,
-            args.host.rstrip("/"),
+            host.rstrip("/"),
             prompt_template,
             src,
             tgt,
             args.timeout,
         )
     except Exception as e:
-        handle_llm_error(e, args.silent, host=args.host)
+        handle_llm_error(e, args.silent, host=host)
         sys.exit(1)
 
     if args.html:
