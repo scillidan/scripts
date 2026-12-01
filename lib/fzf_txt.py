@@ -180,6 +180,17 @@ def normalize_fzf_args(values: list[str]) -> list[str]:
     return out
 
 
+def run_picker(command: list[str], rows: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        command,
+        input="\n".join(rows) + "\n",
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        capture_output=True,
+    )
+
+
 def select(
     entries: list[Entry],
     args: argparse.Namespace,
@@ -188,10 +199,35 @@ def select(
 ) -> list[str]:
     if not entries:
         return []
+    rows = ["\t".join((clean_field(e.display), clean_field(e.value))) for e in entries]
+    if not prefill_query:
+        # Query typed on the command line: fzf --filter picks the entries, no picker.
+        # Ignore empty -i-style opts; an empty --filter would wait for the tty.
+        query = " ".join(args.query).strip()
+        fzf_args = [a for a in normalize_fzf_args(args.fzf_arg) if a not in ("-i",)]
+        if args.exact:
+            fzf_args.append("--exact")
+        command = [
+            os.environ.get("FZF_BIN", "fzf"),
+            "--filter=" + query,
+            f"--query={query}",
+        ]
+        command.extend(fzf_args)
+        process = run_picker(command, rows)
+        if process.returncode in (1, 130):
+            return []
+        if process.returncode:
+            raise RuntimeError(
+                process.stderr.strip() or f"fzf exited with status {process.returncode}"
+            )
+        return [
+            line.split("\t", 1)[1]
+            for line in process.stdout.splitlines()
+            if "\t" in line
+        ]
     executable = os.environ.get("FZF_BIN", "fzf")
     if not shutil.which(executable):
         raise RuntimeError("fzf was not found; install fzf or set FZF_BIN")
-    rows = ["\t".join((clean_field(e.display), clean_field(e.value))) for e in entries]
     fzf_args = normalize_fzf_args(args.fzf_arg)
     multi = args.multi or any(
         a in ("--multi", "-m") or a.startswith("--multi=") for a in fzf_args
@@ -204,7 +240,7 @@ def select(
         "--delimiter=\t",
         "--with-nth=1",
         f"--prompt={prompt}",
-        "--query=" + (" ".join(args.query).strip() if prefill_query else ""),
+        "--query=" + " ".join(args.query).strip(),
     ]
     if args.exact:
         command.append("--exact")
@@ -213,14 +249,7 @@ def select(
     if args.no_sort:
         command.append("--no-sort")
     command.extend(fzf_args)
-    process = subprocess.run(
-        command,
-        input="\n".join(rows) + "\n",
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        capture_output=True,
-    )
+    process = run_picker(command, rows)
     if process.returncode in (1, 130):
         return []
     if process.returncode:
@@ -470,6 +499,8 @@ def prompt_query() -> str:
         "--layout=reverse",
         "--prompt=Query> ",
         "--header=Search text, Enter to confirm",
+        # Empty input makes fzf wait for the tty; --filter still shows the prompt for typing.
+        "--filter=",
     ]
     process = subprocess.run(
         command,
