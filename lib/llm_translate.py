@@ -150,9 +150,15 @@ def base_lang(code):
 
 def detect_lang(text):
     try:
-        return detect(text)
+        detected = detect(text)
     except Exception:
-        return "en"
+        detected = "en"
+    # langdetect misreads short CJK-only strings as ko/ja; the script only
+    # targets Chinese, so any CJK-heavy text is treated as Chinese.
+    cjk = sum("\u4e00" <= c <= "\u9fff" for c in text)
+    if cjk and cjk >= len(text) / 2:
+        return "zh-cn" if detected not in ("zh-cn", "zh-tw") else detected
+    return detected
 
 
 def parse_direction(spec):
@@ -167,11 +173,13 @@ def parse_direction(spec):
 def resolve_direction(text, directions):
     detected = detect_lang(text)
     detected_base = base_lang(detected)
+    # Exact source rules win over `all`; otherwise a misdetected short Chinese
+    # sentence would hit all2zh-cn and come back untranslated.
     for src_spec, tgt in directions:
-        if src_spec == "all":
-            if detected_base != base_lang(tgt):
-                return detected, tgt
-        elif base_lang(src_spec) == detected_base:
+        if src_spec != "all" and base_lang(src_spec) == detected_base:
+            return detected, tgt
+    for src_spec, tgt in directions:
+        if src_spec == "all" and detected_base != base_lang(tgt):
             return detected, tgt
     return None
 
@@ -329,7 +337,7 @@ def main():
         translated = translate_multiline(
             input_text,
             args.model,
-            host.rstrip("/"),
+            host,
             prompt_template,
             src,
             tgt,
