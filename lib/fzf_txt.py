@@ -558,11 +558,6 @@ def add_common_options(parser: argparse.ArgumentParser) -> None:
         default=None,
         help="Pre-fill the filter; a bare --search starts with an empty query.",
     )
-    parser.add_argument(
-        "--close",
-        action="store_true",
-        help="Handled by fzf-txt.sh: exit the shell after a successful action.",
-    )
     parser.add_argument("-f", "--file", dest="files", action="append", default=[])
     parser.add_argument(
         "-d", "--directory", dest="directories", action="append", default=[]
