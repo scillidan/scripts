@@ -5,7 +5,7 @@
   "comment_prefixes": ["#"],
   "rules": [
     {
-      "match": "^(?P<value>\\w+://\\S*%s\\S*)(?:\\s+(?P<right>.+))?$",
+      "match": "^(?P<value>\\w+://\\S*?)(?:\\s+(?P<right>.{2,}))?$",
       "left": "{value}",
       "right": "{right}",
       "hide": "https?://",

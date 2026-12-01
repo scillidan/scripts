@@ -18,6 +18,10 @@ while [[ $# -gt 0 ]]; do
 			shift
 		fi
 		;;
+	--search=*)
+		search="${1#*=}"
+		shift
+		;;
 	*)
 		echo "Unknown argument: $1" >&2
 		exit 2
