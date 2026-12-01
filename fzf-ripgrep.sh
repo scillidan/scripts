@@ -2,7 +2,9 @@
 # Interactive grep launcher: fzf + ripgrep (+ bat preview).
 # Port of win/fzf-ripgrep.cmd; runs on Linux and on Windows via git bash.
 # Dependences: rg, fzf, bat.  Optional: subl, nvim.
-# Usage: fzf-ripgrep.sh [<directory>] [<initial query>]
+# Usage: fzf-ripgrep.sh [--path <dir>] [--search <text>]
+#   --search pre-fills the rg query (same text as typing it after the prompt);
+#   --path <dir> searches in that directory, default is the current one.
 # Extra rg filters via env, e.g.  FZF_RG_EXTRA="-g *.py -g !**/dist/**" fzf-ripgrep.sh
 
 set -euo pipefail
@@ -34,13 +36,42 @@ if [[ "${1:-}" == "--tq" ]]; then
 	exit 0
 fi
 
-# Optional search root (Windows paths from clink macros may use backslashes).
-# cd stays inside this script process; the caller's directory is untouched.
-if [[ -n "${1:-}" ]]; then
-	dir="${1//\\//}"
+# Optional search root and initial rg query (Windows paths from clink macros may
+# use backslashes). cd stays inside this script process; the caller's directory
+# is untouched.
+dir="${FZF_PATH:-}"
+query="${FZF_SEARCH:-}"
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--path | --search)
+		if [[ $# -lt 2 ]]; then
+			echo "Missing value for $1" >&2
+			exit 2
+		fi
+		[[ "$1" == "--path" ]] && dir="$2" || query="$2"
+		shift 2
+		;;
+	--path=*)
+		dir="${1#*=}"
+		shift
+		;;
+	--search=*)
+		query="${1#*=}"
+		shift
+		;;
+	*)
+		echo "Unknown argument: $1" >&2
+		exit 2
+		;;
+	esac
+done
+if [[ -n "$dir" ]]; then
+	dir="${dir//\\//}"
 	if [[ -d "$dir" ]]; then
 		cd "$dir"
-		shift
+	else
+		echo "Error: Directory does not exist: $dir" >&2
+		exit 1
 	fi
 fi
 
@@ -67,7 +98,7 @@ BIND_NAV="--bind 'ctrl-o:execute(nvim +{2} {1})+abort,ctrl-k:preview-up,ctrl-j:p
 #    default (66%) first would make the first press a no-op.
 BIND_TOGGLE="--bind 'ctrl-\\:change-preview-window(down,80%,border-top,+{2}+3/3,~2|down,66%,border-top,+{2}+3/3,~2)'"
 
-FZF_CMD="fzf $FLAG --prompt 'rg> ' --query '$*' $PREVIEW $PREVIEW_WINDOW $BIND_MODE $BIND_ENTER $BIND_NVIM $BIND_SUBL $BIND_NAV $BIND_TOGGLE"
+FZF_CMD="fzf $FLAG --prompt 'rg> ' --query '$query' $PREVIEW $PREVIEW_WINDOW $BIND_MODE $BIND_ENTER $BIND_NVIM $BIND_SUBL $BIND_NAV $BIND_TOGGLE"
 
 rm -rf "$TQDIR"
 eval "$FZF_CMD"

@@ -431,10 +431,28 @@ def expand_env(text: str) -> str:
     return ENV_REF.sub(replace, text)
 
 
+def bash_executable() -> str:
+    if os.name != "nt":
+        return "bash"
+    # From cmd, "bash" resolves to C:\Windows\System32\bash.exe, the WSL launcher.
+    # BASH is what bash itself exports, so it is the real one when running inside bash.
+    real = os.environ.get("BASH") or ""
+    stub = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/bash.exe"
+    if real and not (stub.is_file() and os.path.samefile(real, stub)):
+        return real
+    for candidate in (
+        Path(r"C:\Users\User\Scoop\apps\git\current\bin\bash.exe"),
+        Path(r"C:\Program Files\Git\bin\bash.exe"),
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return "bash"
+
+
 def action_run(values: list[str]) -> None:
     for value in values:
         command = expand_env(re.sub(r'\\(["\\])', r"\1", value))
-        status = subprocess.run(["bash", "-c", command]).returncode
+        status = subprocess.run([bash_executable(), "-c", command]).returncode
         if status:
             raise RuntimeError(f"Command exited with status {status}: {command}")
 
