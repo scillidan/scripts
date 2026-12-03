@@ -200,31 +200,6 @@ def select(
     if not entries:
         return []
     rows = ["\t".join((clean_field(e.display), clean_field(e.value))) for e in entries]
-    if not prefill_query:
-        # Query typed on the command line: fzf --filter picks the entries, no picker.
-        # Ignore empty -i-style opts; an empty --filter would wait for the tty.
-        query = " ".join(args.query).strip()
-        fzf_args = [a for a in normalize_fzf_args(args.fzf_arg) if a not in ("-i",)]
-        if args.exact:
-            fzf_args.append("--exact")
-        command = [
-            os.environ.get("FZF_BIN", "fzf"),
-            "--filter=" + query,
-            f"--query={query}",
-        ]
-        command.extend(fzf_args)
-        process = run_picker(command, rows)
-        if process.returncode in (1, 130):
-            return []
-        if process.returncode:
-            raise RuntimeError(
-                process.stderr.strip() or f"fzf exited with status {process.returncode}"
-            )
-        return [
-            line.split("\t", 1)[1]
-            for line in process.stdout.splitlines()
-            if "\t" in line
-        ]
     executable = os.environ.get("FZF_BIN", "fzf")
     if not shutil.which(executable):
         raise RuntimeError("fzf was not found; install fzf or set FZF_BIN")
@@ -240,7 +215,8 @@ def select(
         "--delimiter=\t",
         "--with-nth=1",
         f"--prompt={prompt}",
-        "--query=" + " ".join(args.query).strip(),
+        # A search format's query is the text to search for, not an entry filter.
+        "--query=" + (" ".join(args.query).strip() if prefill_query else ""),
     ]
     if args.exact:
         command.append("--exact")
@@ -499,8 +475,6 @@ def prompt_query() -> str:
         "--layout=reverse",
         "--prompt=Query> ",
         "--header=Search text, Enter to confirm",
-        # Empty input makes fzf wait for the tty; --filter still shows the prompt for typing.
-        "--filter=",
     ]
     process = subprocess.run(
         command,
@@ -587,7 +561,10 @@ def add_common_options(parser: argparse.ArgumentParser) -> None:
         nargs="?",
         const="",
         default=None,
-        help="Pre-fill the filter; a bare --search starts with an empty query.",
+        help=(
+            "Pre-fill the picker query; for search formats it is the text to "
+            "search for. A bare --search starts with an empty query."
+        ),
     )
     parser.add_argument("-f", "--file", dest="files", action="append", default=[])
     parser.add_argument(
