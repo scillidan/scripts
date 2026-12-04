@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# =====================================================================
-#  scoop-audit
 #  Classify INSTALLED Scoop manifests after a SCOOP root migration.
 #
 #  No PowerShell, no jq, no Python, no execution policy, no signature.
@@ -69,13 +67,11 @@
 #        reinstall.raw        unsorted names before dedup
 #        manifests.tsv        scanned input list
 #        collect.awk          generated awk program
-# =====================================================================
 
 set -u
 set -o pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OUTBASE="$SCRIPT_DIR/scoop-audit-output"
+OUTBASE="$PWD/scoop-audit-output"
 ROOT=""
 INCLUDE_GLOBAL=0
 VERBOSE=0
