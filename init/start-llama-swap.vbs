@@ -1,12 +1,15 @@
 Option Explicit
 
-Dim WshShell
+Dim WshShell, baseDir, cfgPath
 Set WshShell = CreateObject("WScript.Shell")
 
-WshShell.CurrentDirectory = "C:\Users\User\Scoop\apps\llama-swap\current"
+baseDir = WshShell.ExpandEnvironmentStrings("%USERHOME%")
+
+WshShell.CurrentDirectory = baseDir & "\Scoop\apps\llama-swap\current"
+cfgPath = baseDir & "\Share\dotfiles\.config\llama-swap\config.yaml"
 
 WshShell.Run _
-  "cmd /c llama-swap.exe -config ""C:\Users\User\Share\dotfiles\.config\llama-swap\config.yaml"" -listen 127.0.0.1:8010", _
+  "cmd /c llama-swap.exe -config """ & cfgPath & """ -listen 127.0.0.1:8010", _
   0, _
   False
 

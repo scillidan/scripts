@@ -6,5 +6,5 @@ LLM_HOST="${LLM_HOST:-http://127.0.0.1:8010}"
 
 uv run "$SCRIPT_DIR/lib/llm_grammar.py" \
 	--host "$LLM_HOST" \
-	--model "gemma_2b_coedit" \
+	--model "gemma-2b-coedit" \
 	"$@"
