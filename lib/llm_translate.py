@@ -44,6 +44,7 @@
 
 
 import json
+import os
 import re
 import argparse
 import sys
@@ -65,6 +66,15 @@ from llm_utils.llm_common import (
 
 
 DetectorFactory.seed = 0
+
+
+# Environment default for the direction rules; --auto-mode overrides it.
+LLM_AUTO_MODES_ENV = "LLM_AUTO_MODE"
+DEFAULT_AUTO_MODES = [
+    m.strip()
+    for m in os.environ.get(LLM_AUTO_MODES_ENV, "all2zh-cn,zh-cn2en").split(",")
+    if m.strip()
+]
 
 
 _NAME_OVERRIDES = {
@@ -245,7 +255,7 @@ def main():
         type=str,
         action="append",
         default=None,
-        help="Auto-detect direction rule, repeatable, e.g. --auto-mode all2zh-cn --auto-mode zh-cn2en",
+        help=f"Auto-detect direction rule, repeatable, e.g. --auto-mode all2zh-cn --auto-mode zh-cn2en (default: ${LLM_AUTO_MODES_ENV} or {' '.join(DEFAULT_AUTO_MODES)})",
     )
     grp.add_argument(
         "--input",
@@ -298,9 +308,10 @@ def main():
 
     prompt_template = PROMPTS[args.prompt]
 
-    if args.auto_mode:
+    auto_modes = args.auto_mode or DEFAULT_AUTO_MODES
+    if auto_modes:
         try:
-            directions = [parse_direction(d) for d in args.auto_mode]
+            directions = [parse_direction(d) for d in auto_modes]
         except ValueError as e:
             if not args.silent:
                 print(f"Error: {e}", file=sys.stderr)

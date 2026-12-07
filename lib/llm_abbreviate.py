@@ -53,6 +53,7 @@ DEFAULT_ABBR_PROMPT = (
 )
 
 CACHE_FILE = ".llm_abbreviate/cache.txt"
+DEFAULT_INCLUDE = Path(__file__).parent / "data" / "abbreviation.cht"
 
 
 def parse_pipe_table(filepath: str) -> dict:
@@ -129,9 +130,8 @@ def main():
     cache_path = args.cache_file or str(Path(__file__).parent / CACHE_FILE)
 
     include_table = {}
-    if args.include:
-        for fpath in args.include:
-            include_table.update(parse_pipe_table(fpath))
+    for fpath in args.include or [str(DEFAULT_INCLUDE)]:
+        include_table.update(parse_pipe_table(fpath))
 
     cache_table = {}
     if args.save_cache:
