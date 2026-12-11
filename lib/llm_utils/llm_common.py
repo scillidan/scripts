@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import sys
 import io
@@ -14,6 +15,8 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="repla
 
 
 DEFAULT_HOST = "http://127.0.0.1:8080"
+DEFAULT_EMBED_HOST = "http://127.0.0.1:8081"
+DEFAULT_RERANK_HOST = "http://127.0.0.1:8082"
 DEFAULT_DEEPSEEK_HOST = "https://api.deepseek.com"
 DEEPSEEK_MODEL_PREFIX = "deepseek-"
 RETRY_DELAYS = (2, 4, 8)
@@ -131,8 +134,9 @@ def call_llamacpp(
     }
     if model:
         payload["model"] = model
+    # Request-level extras: stop / response_format / chat_template_kwargs ...
     if extra:
-        payload.update(extra)          # stop / response_format / chat_template_kwargs ...
+        payload.update(extra)
 
     body = safe_json_dumps(payload).encode("utf-8", errors="replace")
     resp = requests.post(
@@ -144,8 +148,10 @@ def call_llamacpp(
     resp.raise_for_status()
     choices = resp.json().get("choices", [])
     if not choices:
-        return ""
+        raise RuntimeError("llama.cpp returned no choices")
     choice = choices[0]
+    # A thinking-enabled model can burn the whole budget on reasoning and
+    # return empty content. Fail loudly instead of emitting half a result.
     if choice.get("finish_reason") == "length":
         raise RuntimeError("llama.cpp response was truncated by max_tokens")
     content = (choice.get("message") or {}).get("content", "").strip()
@@ -227,16 +233,25 @@ def call_llm(
     backend: Optional[str] = None,
     extra: Optional[dict] = None,
 ) -> str:
-    """Call the backend implied by model, or the explicit backend."""
+    """Call the backend implied by model, or the explicit backend.
+
+    `extra` is llama.cpp only; DeepSeek keeps its own fixed payload.
+    """
     if (backend or llm_backend(model)) == "deepseek":
         return call_deepseek(
-            prompt, model, host, timeout,
+            prompt,
+            model,
+            host,
+            timeout,
             system_prompt=system_prompt,
             temperature=temperature,
             max_tokens=max_tokens,
         )
     return call_llamacpp(
-        prompt, model, host or DEFAULT_HOST, timeout,
+        prompt,
+        model,
+        host or DEFAULT_HOST,
+        timeout,
         system_prompt=system_prompt,
         temperature=temperature,
         max_tokens=max_tokens,
@@ -254,12 +269,17 @@ def call_llm_retry(
             return call_llm(prompt, model, host, timeout, **kwargs)
         except Exception as e:
             last_err = e
+            # Auth/config errors will not fix themselves.
             if isinstance(e, RuntimeError) and "DEEPSEEK_API_KEY" in str(e):
                 raise
             # Backend-level truncation/empty output won't fix itself by waiting.
-            if isinstance(e, RuntimeError) and (
-                "truncated by max_tokens" in str(e)
-                or "returned empty content" in str(e)
+            if isinstance(e, RuntimeError) and any(
+                tag in str(e)
+                for tag in (
+                    "truncated by max_tokens",
+                    "returned empty content",
+                    "returned no choices",
+                )
             ):
                 raise
             if isinstance(e, requests.exceptions.HTTPError):
@@ -297,6 +317,7 @@ def format_html(main_text: str, original: Optional[str] = None) -> str:
 
 
 def emit(text: str, utf16: bool = False, trailing_newline: bool = True):
+    """Print text. trailing_newline=False gives strictly zero trailing bytes (for | clip)."""
     if utf16:
         sys.stdout.buffer.write(text.encode("utf-16", errors="replace"))
         sys.stdout.buffer.flush()
@@ -337,6 +358,9 @@ def handle_llm_error(e: Exception, silent: bool = False, host: str = ""):
     else:
         print(f"Error: {e}", file=sys.stderr)
 
+
+# Output validation & repair
+# --------------------------
 # llama-server reads chat_template_kwargs on /v1/chat/completions and hands it
 # to the model's Jinja template; Qwen3 uses enable_thinking, other templates
 # ignore the unused variable. Set to None on builds that reject the field.
@@ -393,11 +417,21 @@ def call_llm_validated(
     )
 
 
+_NOISE_PREFIXES = (
+    "here is",
+    "here's",
+    "commit message:",
+    "suggested commit",
+    "changelog:",
+    "pr description",
+    "pull request",
+    "title:",
+)
+
 _COMMIT_TYPES = "feat|fix|refactor|docs|test|chore|perf|build|ci|style|revert"
 _COMMIT_SUBJECT_RE = re.compile(
     rf"^({_COMMIT_TYPES})(\([A-Za-z0-9_./-]+\))?!?: \S.*$"
 )
-_COMMIT_PREFIXES = ("here is", "here's", "commit message:", "suggested commit")
 
 COMMIT_REPAIR_HINT = (
     "Your previous output was REJECTED. Output ONLY one Conventional Commits "
@@ -417,7 +451,7 @@ def validate_commit_message(raw: str) -> Optional[str]:
     lines = [ln.rstrip() for ln in strip_fences(raw).splitlines()]
     while lines and (
         not lines[0].strip()
-        or lines[0].strip().lower().startswith(_COMMIT_PREFIXES)
+        or lines[0].strip().lower().startswith(_NOISE_PREFIXES)
     ):
         lines.pop(0)
     if not lines:
@@ -429,12 +463,68 @@ def validate_commit_message(raw: str) -> Optional[str]:
     return "\n".join([subject, "", *body]).rstrip() if body else subject
 
 
+CHANGELOG_REPAIR_HINT = (
+    "Your previous output was REJECTED. Output ONLY changelog bullet lines, "
+    "each starting with '- ', each <= 100 chars, in English, one per input commit. "
+    "No headers, no dates, no code fences, no preamble."
+)
+
+
+def validate_changelog(raw: str, *, one_line: bool = False) -> Optional[str]:
+    """Keep-a-Changelog bullets: normalized text, or None."""
+    lines = [
+        ln.strip()
+        for ln in strip_fences(raw).splitlines()
+        if ln.strip() and not ln.strip().lower().startswith(_NOISE_PREFIXES)
+    ]
+    if not lines:
+        return None
+    if one_line:
+        s = lines[0].lstrip("-").strip()
+        return "- " + s if s and len(s) <= 100 else None
+    out = []
+    for ln in lines[:20]:
+        if not ln.startswith("-"):
+            return None
+        s = ln.lstrip("-").strip()
+        if not s or len(s) > 100:
+            return None
+        out.append("- " + s)
+    return "\n".join(out) if out else None
+
+
+PR_REPAIR_HINT = (
+    "Your previous output was REJECTED. Output ONLY a PR title line (<= 72 chars), "
+    "a blank line, then 0-3 bullet lines starting with '- '. "
+    "No code fences, no preamble, no explanation."
+)
+
+
+def validate_pr_desc(raw: str) -> Optional[str]:
+    """PR title + <=3 bullets: normalized text, or None."""
+    lines = [ln.rstrip() for ln in strip_fences(raw).splitlines()]
+    while lines and (
+        not lines[0].strip()
+        or lines[0].strip().lower().startswith(_NOISE_PREFIXES)
+    ):
+        lines.pop(0)
+    if not lines:
+        return None
+    title = lines[0].strip().lstrip("#").strip()
+    if not title or len(title) > 72:
+        return None
+    body = [ln.strip() for ln in lines[1:] if ln.strip()][:3]
+    return "\n".join([title, "", *body]).rstrip() if body else title
+
+
 def make_enum_validator(choices, *, casefold: bool = True) -> Validator:
     """classify: return the canonical choice, or None."""
     table = {(c.casefold() if casefold else c): c for c in choices}
+
     def _v(raw):
         t = strip_fences(raw).strip().strip("\"'` .,;:")
         return table.get(t.casefold() if casefold else t)
+
     return _v
 
 
@@ -456,3 +546,114 @@ def make_json_validator(required_keys=()) -> Validator:
             return None
         return json.dumps(obj, ensure_ascii=False)
     return _v
+
+
+# Embedding / rerank (non-chat endpoints, typically port 8081 / 8082)
+# -------------------------------------------------------------------
+def cosine_similarity(a, b) -> float:
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def _embed_chunk(texts, host, model, timeout, endpoint):
+    payload = {"input": texts}
+    if model:
+        payload["model"] = model
+    resp = requests.post(
+        f"{host.rstrip('/')}{endpoint}",
+        headers={"Content-Type": "application/json; charset=utf-8"},
+        data=safe_json_dumps(payload).encode("utf-8", errors="replace"),
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    data = resp.json().get("data", [])
+    out = [None] * len(texts)
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        idx = item.get("index")
+        emb = item.get("embedding")
+        if isinstance(idx, int) and 0 <= idx < len(texts) and emb:
+            out[idx] = emb
+    if any(v is None for v in out):
+        # Some builds return embeddings in input order without `index`.
+        ordered = [d.get("embedding") for d in data if isinstance(d, dict) and d.get("embedding")]
+        if len(ordered) == len(texts):
+            out = ordered
+        else:
+            raise RuntimeError("Unexpected /v1/embeddings response shape")
+    return out
+
+
+def call_embed(
+    texts,
+    host: Optional[str] = None,
+    model: Optional[str] = None,
+    timeout: int = 60,
+    endpoint: str = "/v1/embeddings",
+    batch_size: int = 64,
+) -> list:
+    """Return one vector per input text. Batches keep requests small."""
+    host = host or os.environ.get("LLM_EMBED_HOST") or DEFAULT_EMBED_HOST
+    vectors = []
+    texts = list(texts)
+    for i in range(0, len(texts), batch_size):
+        vectors.extend(
+            _embed_chunk(texts[i : i + batch_size], host, model, timeout, endpoint)
+        )
+    return vectors
+
+
+def call_rerank(
+    query: str,
+    documents,
+    host: Optional[str] = None,
+    model: Optional[str] = None,
+    timeout: int = 60,
+    endpoint: str = "/v1/rerank",
+    debug: bool = False,
+) -> Optional[list]:
+    """Optional reranker: return document indices by relevance, or None on any failure.
+
+    llama.cpp's rerank endpoint/flags vary by build. None means the caller
+    should silently fall back to cosine similarity.
+    """
+    host = host or os.environ.get("LLM_RERANK_HOST") or DEFAULT_RERANK_HOST
+    payload = {"query": query, "documents": list(documents)}
+    if model:
+        payload["model"] = model
+    try:
+        resp = requests.post(
+            f"{host.rstrip('/')}{endpoint}",
+            headers={"Content-Type": "application/json; charset=utf-8"},
+            data=safe_json_dumps(payload).encode("utf-8", errors="replace"),
+            timeout=timeout,
+        )
+        if resp.status_code >= 400:
+            if debug:
+                print(f"rerank: HTTP {resp.status_code}, falling back", file=sys.stderr)
+            return None
+        data = resp.json()
+    except Exception as e:
+        if debug:
+            print(f"rerank: {e}, falling back", file=sys.stderr)
+        return None
+
+    items = data.get("results") or data.get("data") or (data if isinstance(data, list) else [])
+    scored = []
+    for pos, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        idx = item.get("index", pos)
+        score = item.get("relevance_score", item.get("score"))
+        if isinstance(idx, int) and isinstance(score, (int, float)) and 0 <= idx < len(documents):
+            scored.append((idx, float(score)))
+    if not scored:
+        if debug:
+            print("rerank: unexpected response shape, falling back", file=sys.stderr)
+        return None
+    return [i for i, _ in sorted(scored, key=lambda x: -x[1])]
