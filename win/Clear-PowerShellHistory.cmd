@@ -1,2 +1,3 @@
 @echo off
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Clear-PowerShellHistory.ps1" %*
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dpn0.ps1" %*
+exit /b %ERRORLEVEL%
