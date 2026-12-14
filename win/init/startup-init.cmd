@@ -1,7 +1,3 @@
 @echo off
-
-cd /d "%~dp0"
-
-pwsh -ExecutionPolicy Bypass -File "init_startup.ps1"
-
-pause
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dpn0.ps1" %*
+exit /b %ERRORLEVEL%
