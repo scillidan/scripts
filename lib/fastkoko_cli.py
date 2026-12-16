@@ -6,7 +6,7 @@
 # fastkoko_cli - CLI client for Kokoro-FastAPI local TTS server
 # Calls the OpenAI-compatible /v1/audio/speech endpoint and writes audio bytes to stdout.
 # Matches the web UI behavior: non-streaming, full audio file in response.content.
-# Authors: Kimi-K2.7-Code🧙‍♂️, scillidan🤡
+# Authors: Kimi-K2.7-Code🧙, scillidan🤡
 #
 # Usage:
 #   uv run fastkoko_cli.py "Hello world" --voice af_bella --format mp3 --play

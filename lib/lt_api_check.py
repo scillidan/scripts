@@ -7,7 +7,7 @@
 
 # lt_api_check - LanguageTool API wrapper for terminal and GoldenDict
 # Derived from pylanguagetool (https://pylanguagetool.lw1.at/)
-# Authors: GLM-5.1🧙‍♂️, scillidan🤡
+# Authors: GLM-5.1🧙, scillidan🤡
 #
 # Usage:
 #   # Plain text (no color)

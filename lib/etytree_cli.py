@@ -7,7 +7,7 @@
 # CLI port of https://github.com/agmmnn/etytree (Next.js web app).
 # Reuses the same Etymology Explorer API endpoints and data parsing logic
 # (autocomplete, get_trees, words/edges extraction from DataEty.tsx).
-# Authors: GLM-5.1🧙‍♂️, scillidan🤡
+# Authors: GLM-5.1🧙, scillidan🤡
 #
 # Usage:
 #   etytree <word>                  Show etymology tree in terminal

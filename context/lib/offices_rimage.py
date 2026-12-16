@@ -4,7 +4,7 @@
 # ///
 
 # Inspired by https://github.com/cometeme/compress-office
-# Authors: GLM-5.1🧙‍♂️, scillidan🤡
+# Authors: GLM-5.1🧙, scillidan🤡
 # Usage:
 #   uv run lib/offices_rimage.py <file> [-o OUTPUT] [-q QUALITY] [-e EFFORT] [-t WORKERS]
 #   -o, --output   Output file path (default: <dir>/_<name>)

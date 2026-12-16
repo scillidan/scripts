@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sync fork's master branch with upstream/master
-# Authors: DeepSeek🧙‍♂️, scillidan🤡
+# Authors: DeepSeek🧙, scillidan🤡
 # Usage: ./git_sync-upstream.sh [branch]
 
 set -e

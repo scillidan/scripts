@@ -4,7 +4,7 @@
 # ///
 
 # Fix PDF page order from non-duplex scanning
-# Authors: GLM-5.1🧙‍♂️, scillidan🤡
+# Authors: GLM-5.1🧙, scillidan🤡
 #
 # Input page order (scanner feeds the top sheet, ejects to the bottom):
 #   A.pdf: 01, 03, 05, ... 101, 103   (odd pages, ascending)

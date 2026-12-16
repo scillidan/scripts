@@ -1,6 +1,6 @@
 #!/bin/bash
 # Delete local & remote tag, then recreate and push it
-# Authors: perplexity.ai🧙‍♂️, scillidan🤡
+# Authors: perplexity.ai🧙, scillidan🤡
 
 tag_name="$1"
 

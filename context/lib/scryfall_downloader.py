@@ -5,7 +5,7 @@
 # ]
 # ///
 
-# Authors: Kimi-2.6🧙‍♂️, GLM-5🧙‍♂️, scillidan🤡
+# Authors: Kimi-2.6🧙, GLM-5🧙, scillidan🤡
 
 import requests
 import time
