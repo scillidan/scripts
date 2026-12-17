@@ -88,6 +88,15 @@ count_items() {
 	echo "$_r"
 }
 
+# Distinct top-level entries. A lone top-level directory with many files is
+# still one entry: wrapping it in a dir named after the archive duplicates
+# that layer (Love2d.docset.zip -> Love2d.docset/Love2d.docset/).
+count_top() {
+	"$SEVENZ" l -slt "$(win_path "$1")" 2>>"$LOG" |
+		sed -n 's/^Path = //p' | sed '1d' |
+		sed 's|[\\/].*||' | sort -u | grep -c .
+}
+
 ext_is() {
 	_e=$(printf '%s' "$1" | sed 's/.*\.//' | tr '[:upper:]' '[:lower:]')
 	for _x in $2; do
@@ -115,9 +124,10 @@ extract() {
 
 	: >"$LOG"
 	items=$(count_items "$arc")
+	top=$(count_top "$arc")
 	dir=$(dirname "$arc")
 	base=$(basename "$arc" | sed 's/\.[^.]*$//')
-	if [ "${items:-0}" -eq 1 ]; then
+	if [ "${items:-0}" -eq 1 ] || [ "${top:-0}" -eq 1 ]; then
 		out="$dir"
 	else
 		out="$dir/$(sanitize "$base")"
