@@ -11,7 +11,7 @@
 #   arcs_7zip.sh --xc=936 <archive>  extract with zip codepage (Windows-only reliable)
 #   arcs_7zip.sh -o <archive>        open in 7-Zip FM (Windows) / list archive (Linux)
 #   arcs_7zip.sh --dc <archive> ...  extract, non-interactive (Double Commander)
-#   arcs_7zip.sh --dc --list=F       read paths from a DC %L / %LQ list file
+#   arcs_7zip.sh --dc --list=F       read paths from a DC %LU / %LUQ UTF-8 list file
 #
 # Toolbar buttons - identical Params on BOTH platforms (the platform branch is
 # inside the script, driven only by uname -s):
@@ -22,7 +22,8 @@
 #   Debug      : prepend %t1 to keep the terminal open; REMOVE it when stable.
 #                (%t1 uses Windows Terminal on Win11, conhost on Win10,
 #                 xterm/gnome-terminal on Linux - a pure difference generator.)
-#   Old DC     : replace %p{"}{"} with --list=%LQ
+#   Old DC     : replace %p{"}{"} with --list=%LUQ
+#                (U = UTF-8; %LQ uses ANSI on Windows and breaks non-ASCII paths)
 #   Thunar     : Configure custom actions > arcs_7zip.sh %F
 #
 # Keep LF line endings. A copy from Windows onto Linux with CRLF makes
