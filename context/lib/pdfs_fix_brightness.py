@@ -274,7 +274,7 @@ def binarize(img, threshold: int, warnings: list[str], page_no: int, name: str):
     level = level_map(pixels, channels)
     black = level < threshold
 
-    height, width = black.shape
+    _height, width = black.shape
     if black.mean() < 0.01 and ((level >= threshold) & (level < 240)).mean() > 0.03:
         warnings.append(
             f"page {page_no} {name}: mostly light content,"

@@ -16,6 +16,7 @@
 
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
@@ -54,7 +55,7 @@ def _read_input_with_encoding(fileobj):
     data = fileobj.buffer.read()
     if not data:
         return ""
-    if data.startswith(b"\xff\xfe") or data.startswith(b"\xfe\xff"):
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         return data.decode("utf-16")
     if data.startswith(b"\xef\xbb\xbf"):
         return data[3:].decode("utf-8")
@@ -124,22 +125,23 @@ def _call_tts(text, args):
         _play_via_ffplay(req, args)
         return
 
-    out = sys.stdout.buffer if args.output is None else open(args.output, "wb")
-    try:
-        with urllib.request.urlopen(req, timeout=args.timeout) as resp:
-            _log(f"Response: {resp.status} {resp.reason}", args.verbose)
-            audio = resp.read()
-            out.write(audio)
-            out.flush()
-            _log(f"Wrote {len(audio)} bytes of audio", args.verbose)
-    except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"API HTTP error {e.code}: {body or e.reason}") from e
-    except urllib.error.URLError as e:
-        raise RuntimeError(f"API connection error: {e.reason}") from e
-    finally:
-        if out is not sys.stdout.buffer:
-            out.close()
+    with (
+        contextlib.nullcontext(sys.stdout.buffer)
+        if args.output is None
+        else open(args.output, "wb")
+    ) as out:
+        try:
+            with urllib.request.urlopen(req, timeout=args.timeout) as resp:
+                _log(f"Response: {resp.status} {resp.reason}", args.verbose)
+                audio = resp.read()
+                out.write(audio)
+                out.flush()
+                _log(f"Wrote {len(audio)} bytes of audio", args.verbose)
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"API HTTP error {e.code}: {body or e.reason}") from e
+        except urllib.error.URLError as e:
+            raise RuntimeError(f"API connection error: {e.reason}") from e
 
 
 def _play_via_ffplay(req, args):
@@ -282,7 +284,7 @@ Examples:
             print("Error: no input text provided.", file=sys.stderr)
             return 2
         _call_tts(text, args)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - intentional fallback boundary
         print(f"Error: {e}", file=sys.stderr)
         return 1
 

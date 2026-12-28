@@ -91,7 +91,7 @@ def main():
 
         try:
             reader = PdfReader(str(path))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - intentional fallback boundary
             print(f"Error: Cannot read {path.name}: {e}", file=sys.stderr)
             error = 1
             continue

@@ -52,7 +52,7 @@ def download_file(url, filepath, desc="file"):
                 f.writelines(resp.iter_content(chunk_size=8192))
             print(f"  Downloaded {desc}: {os.path.basename(filepath)}")
             return True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - intentional fallback boundary
             print(f"  Download failed (attempt {attempt + 1}/{MAX_RETRIES}): {e}")
             time.sleep(2)
     return False
@@ -71,7 +71,7 @@ def download_image(url, filepath):
             with open(filepath, "wb") as f:
                 f.write(resp.content)
             return True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - intentional fallback boundary
             print(f"    Download failed (attempt {attempt + 1}/{MAX_RETRIES}): {e}")
             time.sleep(1)
     return False
@@ -99,7 +99,7 @@ def load_cards_cache():
     try:
         with open(CARDS_CACHE_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - intentional fallback boundary
         print(f"Failed to load cards cache: {e}")
         return None
 
@@ -111,7 +111,7 @@ def get_bulk_data_info():
         resp = requests.get(url, headers=headers, timeout=30)
         resp.raise_for_status()
         return resp.json()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - intentional fallback boundary
         print(f"Failed to get bulk data info: {e}")
         return None
 
@@ -124,7 +124,7 @@ def load_bulk_data():
         print("Loading bulk data from cache...")
         with open(BULK_DATA_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - intentional fallback boundary
         print(f"Failed to load bulk data: {e}")
         return None
 

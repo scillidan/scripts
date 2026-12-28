@@ -44,7 +44,9 @@ def rimage_batch(images, codec_args, workers):
         + ["--strip", "--quiet", f"-t{workers}"]
         + [str(p) for p in images]
     )
-    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(
+        cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False
+    )
 
 
 def pillow_compress_jpeg(path, quality=75):
@@ -59,7 +61,7 @@ def compress_jpegs(jpg_images, quality):
     for p in jpg_images:
         try:
             pillow_compress_jpeg(p, quality)
-        except Exception:
+        except (OSError, ValueError):
             pass
 
 

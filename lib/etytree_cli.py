@@ -114,7 +114,7 @@ def get_tree(word_id, use_cache=True):
     words_raw = data[1].get("words", {})
     edges_raw = data[3] if isinstance(data[3], list) else []
     nodes = {}
-    for _key, w in words_raw.items():
+    for w in words_raw.values():
         wid = int(w["_id"])
         defs = _extract_definition(w)
         nodes[wid] = {

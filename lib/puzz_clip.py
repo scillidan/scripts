@@ -31,6 +31,7 @@ def get_clipboard() -> str:
         out = subprocess.run(
             ["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS_GET],
             capture_output=True,
+            check=False,
         ).stdout
         return out.decode("utf-8", errors="replace").replace("\r\n", "\n").rstrip("\n")
     for cmd in (
