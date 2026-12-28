@@ -3,6 +3,8 @@ import "hk:/Builtins.pkl"
 
 fail_fast = false
 
+exclude = List("*.bak")
+
 local binary_excludes = List( "*.png", "*.ico" )
 
 steps {

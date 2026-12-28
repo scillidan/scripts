@@ -78,25 +78,21 @@ VERBOSE=0
 CONSERVATIVE=0
 
 usage() {
-	sed -n '2,/^[^#]/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
-	exit 0
+    sed -n '2,/^[^#]/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+    exit 0
 }
 
 while getopts ":r:o:gcvh" opt; do
-	case "$opt" in
-	r) ROOT="$OPTARG" ;;
-	o) OUTBASE="$OPTARG" ;;
-	g) INCLUDE_GLOBAL=1 ;;
-	c) CONSERVATIVE=1 ;;
-	v) VERBOSE=1 ;;
-	h) usage ;;
-	:)
-		echo "ERROR: -$OPTARG needs an argument" >&2; exit 1
-		;;
-	*)
-		echo "ERROR: unknown option -$OPTARG" >&2; exit 1
-		;;
-	esac
+    case "$opt" in
+        r) ROOT="$OPTARG" ;;
+        o) OUTBASE="$OPTARG" ;;
+        g) INCLUDE_GLOBAL=1 ;;
+        c) CONSERVATIVE=1 ;;
+        v) VERBOSE=1 ;;
+        h) usage ;;
+        :) echo "ERROR: -$OPTARG needs an argument" >&2; exit 1 ;;
+        *) echo "ERROR: unknown option -$OPTARG" >&2; exit 1 ;;
+    esac
 done
 
 # ---------------------------------------------------------------------
@@ -104,73 +100,71 @@ done
 # fallback so the script also works on a plain Linux host or a trimmed MSYS.
 # ---------------------------------------------------------------------
 win2msys() {
-	local p="$1" d rest
-	if command -v cygpath >/dev/null 2>&1; then
-		local c
-		if c="$(cygpath -u -- "$p" 2>/dev/null)" && [ -n "$c" ]; then
-			printf '%s' "$c"; return 0
-		fi
-	fi
-	p="${p//\\//}"
-	if [[ "$p" =~ ^([A-Za-z]):/(.*)$ ]]; then
-		d="$(printf '%s' "${BASH_REMATCH[1]}" | tr 'A-Z' 'a-z')"
-		rest="${BASH_REMATCH[2]}"
-		printf '/%s/%s' "$d" "$rest"
-	else
-		printf '%s' "$p"
-	fi
+    local p="$1" d rest
+    if command -v cygpath >/dev/null 2>&1; then
+        local c
+        if c="$(cygpath -u -- "$p" 2>/dev/null)" && [ -n "$c" ]; then
+            printf '%s' "$c"; return 0
+        fi
+    fi
+    p="${p//\\//}"
+    if [[ "$p" =~ ^([A-Za-z]):/(.*)$ ]]; then
+        d="$(printf '%s' "${BASH_REMATCH[1]}" | tr 'A-Z' 'a-z')"
+        rest="${BASH_REMATCH[2]}"
+        printf '/%s/%s' "$d" "$rest"
+    else
+        printf '%s' "$p"
+    fi
 }
 
 if [ -z "$ROOT" ]; then
-	if [ -n "${SCOOP:-}" ]; then
-		ROOT="$(win2msys "$SCOOP")"
-	elif [ -n "${USERPROFILE:-}" ]; then
-		ROOT="$(win2msys "$USERPROFILE")/scoop"
-	else
-		ROOT="$HOME/scoop"
-	fi
+    if [ -n "${SCOOP:-}" ]; then
+        ROOT="$(win2msys "$SCOOP")"
+    elif [ -n "${USERPROFILE:-}" ]; then
+        ROOT="$(win2msys "$USERPROFILE")/scoop"
+    else
+        ROOT="$HOME/scoop"
+    fi
 else
-	ROOT="$(win2msys "$ROOT")"
+    ROOT="$(win2msys "$ROOT")"
 fi
 
 if [ -n "${SCOOP_GLOBAL:-}" ]; then
-	GLOBAL_ROOT="$(win2msys "$SCOOP_GLOBAL")"
+    GLOBAL_ROOT="$(win2msys "$SCOOP_GLOBAL")"
 elif [ -n "${ProgramData:-}" ]; then
-	GLOBAL_ROOT="$(win2msys "$ProgramData")/scoop"
+    GLOBAL_ROOT="$(win2msys "$ProgramData")/scoop"
 else
-	GLOBAL_ROOT="/c/ProgramData/scoop"
+    GLOBAL_ROOT="/c/ProgramData/scoop"
 fi
 
 OUT="$(win2msys "$OUTBASE")"
 
 if [ ! -d "$ROOT/apps" ]; then
-	echo "ERROR: apps directory not found: $ROOT/apps" >&2
-	echo "       Use -r to point at your Scoop root, e.g. -r E:/Scoop" >&2
-	exit 1
+    echo "ERROR: apps directory not found: $ROOT/apps" >&2
+    echo "       Use -r to point at your Scoop root, e.g. -r E:/Scoop" >&2
+    exit 1
 fi
 
 STAMP="$(date +%Y%m%d-%H%M%S 2>/dev/null || echo manual)"
 TEMP="$OUT/_temp/$STAMP"
 if [ -e "$TEMP" ]; then
-	n=2
-	while [ -e "${TEMP}-$n" ]; do n=$((n + 1)); done
-	TEMP="${TEMP}-$n"
+    n=2
+    while [ -e "${TEMP}-$n" ]; do n=$((n + 1)); done
+    TEMP="${TEMP}-$n"
 fi
-mkdir -p "$TEMP" || {
-	echo "ERROR: cannot create $TEMP" >&2; exit 1
-}
+mkdir -p "$TEMP" || { echo "ERROR: cannot create $TEMP" >&2; exit 1; }
 # NOTE: no trap / no rm. Every intermediate file is intentionally kept.
 
 LIST="$TEMP/manifests.tsv"
 AWKPROG="$TEMP/collect.awk"
-: >"$LIST"
+: > "$LIST"
 
 RESET_FINAL="$OUT/reset.txt"
 REINSTALL_FINAL="$OUT/reinstall.txt"
 RESET_RAW="$TEMP/reset.raw"
 REINSTALL_RAW="$TEMP/reinstall.raw"
-: >"$RESET_RAW"
-: >"$REINSTALL_RAW"
+: > "$RESET_RAW"
+: > "$REINSTALL_RAW"
 
 # ---------------------------------------------------------------------
 # Build the input list: one row per installed package.
@@ -178,64 +172,62 @@ REINSTALL_RAW="$TEMP/reinstall.raw"
 # ---------------------------------------------------------------------
 SKIPPED=0
 scan_apps() {
-	local base="$1" scope="$2" d app mf cand arch installdir f
-	[ -d "$base" ] || return 0
-	for d in "$base"/*; do
-		[ -d "$d" ] || continue
-		app="$(basename "$d")"
-		[ "$app" = "scoop" ] && continue
+    local base="$1" scope="$2" d app mf cand arch installdir f
+    [ -d "$base" ] || return 0
+    for d in "$base"/*; do
+        [ -d "$d" ] || continue
+        app="$(basename "$d")"
+        [ "$app" = "scoop" ] && continue
 
-		# Same precedence as Scoop's installed_manifest(): scoop-manifest.json
-		# first, then legacy manifest.json.
-		mf=""
-		for f in "$d/current/scoop-manifest.json" "$d/current/manifest.json"; do
-			if [ -f "$f" ]; then
-				mf="$f"; break
-			fi
-		done
-		if [ -z "$mf" ]; then
-			# No current junction: newest version dir, by version sort.
-			cand="$(ls -1d "$d"/*/scoop-manifest.json "$d"/*/manifest.json 2>/dev/null | sort -V | tail -n 1)"
-			[ -n "$cand" ] && mf="$cand"
-		fi
-		if [ -z "$mf" ] || [ ! -f "$mf" ]; then
-			SKIPPED=$((SKIPPED + 1))
-			continue
-		fi
+        # Same precedence as Scoop's installed_manifest(): scoop-manifest.json
+        # first, then legacy manifest.json.
+        mf=""
+        for f in "$d/current/scoop-manifest.json" "$d/current/manifest.json"; do
+            if [ -f "$f" ]; then mf="$f"; break; fi
+        done
+        if [ -z "$mf" ]; then
+            # No current junction: newest version dir, by version sort.
+            cand="$(ls -1d "$d"/*/scoop-manifest.json "$d"/*/manifest.json 2>/dev/null | sort -V | tail -n 1)"
+            [ -n "$cand" ] && mf="$cand"
+        fi
+        if [ -z "$mf" ] || [ ! -f "$mf" ]; then
+            SKIPPED=$((SKIPPED + 1))
+            continue
+        fi
 
-		installdir="$(dirname "$mf")"
-		arch=""
-		for f in "$installdir/scoop-install.json" "$installdir/install.json"; do
-			if [ -f "$f" ]; then
-				arch="$(sed -n 's/.*"architecture"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$f" | head -n 1)"
-				break
-			fi
-		done
-		printf '%s\t%s\t%s\t%s\n' "$app" "$scope" "$mf" "$arch" >>"$LIST"
-	done
+        installdir="$(dirname "$mf")"
+        arch=""
+        for f in "$installdir/scoop-install.json" "$installdir/install.json"; do
+            if [ -f "$f" ]; then
+                arch="$(sed -n 's/.*"architecture"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$f" | head -n 1)"
+                break
+            fi
+        done
+        printf '%s\t%s\t%s\t%s\n' "$app" "$scope" "$mf" "$arch" >> "$LIST"
+    done
 }
 
 scan_apps "$ROOT/apps" "User"
 [ "$INCLUDE_GLOBAL" -eq 1 ] && scan_apps "$GLOBAL_ROOT/apps" "Global"
 
-PKGCOUNT="$(wc -l <"$LIST" | tr -d ' ')"
+PKGCOUNT="$(wc -l < "$LIST" | tr -d ' ')"
 
 # UTF-8 BOM + headers, so Excel on Windows opens the intermediate CSVs.
 BOM=$'\357\273\277'
-printf '%s%s\n' "$BOM" 'App,Scope,Version,RecordedArchitecture,ManifestPath,GroupsPresent,PresentFields,FieldCount,HookScriptCount,AuditTags,MaxLevel' >"$TEMP/summary.csv"
-printf '%s%s\n' "$BOM" 'App,Scope,Version,Group,Field,Location,ScopeKind,ValueType,ValueJson' >"$TEMP/fields.csv"
-printf '%s%s\n' "$BOM" 'App,Scope,Version,Hook,Location,Level,AuditTags,Keywords,PathVariables,OtherVariables,EnvVariables,Helpers,Script' >"$TEMP/findings.csv"
-printf '%s%s\n' "$BOM" 'App,Scope,Version,Hook,Location,Level,AuditTags,Keywords,PathVariables,OtherVariables,EnvVariables,Helpers,Script' >"$TEMP/high-review.csv"
-printf '%s%s\n' "$BOM" 'App,Scope,Version,RecordedArchitecture,ManifestPath,GroupsPresent,PresentFields,FieldCount,HookScriptCount,AuditTags,MaxLevel' >"$TEMP/priority-apps.csv"
-printf 'App\tScope\tVersion\tAction\tReason\tLevel\tAuditTags\n' >"$TEMP/classification.tsv"
-: >"$TEMP/report.txt"
-: >"$TEMP/collection.jsonl"
+printf '%s%s\n' "$BOM" 'App,Scope,Version,RecordedArchitecture,ManifestPath,GroupsPresent,PresentFields,FieldCount,HookScriptCount,AuditTags,MaxLevel' > "$TEMP/summary.csv"
+printf '%s%s\n' "$BOM" 'App,Scope,Version,Group,Field,Location,ScopeKind,ValueType,ValueJson' > "$TEMP/fields.csv"
+printf '%s%s\n' "$BOM" 'App,Scope,Version,Hook,Location,Level,AuditTags,Keywords,PathVariables,OtherVariables,EnvVariables,Helpers,Script' > "$TEMP/findings.csv"
+printf '%s%s\n' "$BOM" 'App,Scope,Version,Hook,Location,Level,AuditTags,Keywords,PathVariables,OtherVariables,EnvVariables,Helpers,Script' > "$TEMP/high-review.csv"
+printf '%s%s\n' "$BOM" 'App,Scope,Version,RecordedArchitecture,ManifestPath,GroupsPresent,PresentFields,FieldCount,HookScriptCount,AuditTags,MaxLevel' > "$TEMP/priority-apps.csv"
+printf 'App\tScope\tVersion\tAction\tReason\tLevel\tAuditTags\n' > "$TEMP/classification.tsv"
+: > "$TEMP/report.txt"
+: > "$TEMP/collection.jsonl"
 
 # ---------------------------------------------------------------------
 # The awk program does all JSON parsing, grouping, auditing, classification
 # and intermediate output. It is kept in _temp for inspection.
 # ---------------------------------------------------------------------
-cat >"$AWKPROG" <<'AWKEOF'
+cat > "$AWKPROG" <<'AWKEOF'
 # ---------- CSV / JSON helpers ----------
 function init_esc() {
     # Build escape sequences with sprintf so neither mawk nor gawk has to
@@ -679,38 +671,38 @@ BEGIN {
 AWKEOF
 
 awk -v LISTFILE="$LIST" \
-	-v FIELDCSV="$TEMP/fields.csv" \
-	-v SUMMARYCSV="$TEMP/summary.csv" \
-	-v FINDINGCSV="$TEMP/findings.csv" \
-	-v HIGHCSV="$TEMP/high-review.csv" \
-	-v PRIORITYCSV="$TEMP/priority-apps.csv" \
-	-v JSONLFILE="$TEMP/collection.jsonl" \
-	-v REPORTFILE="$TEMP/report.txt" \
-	-v RESETRAW="$RESET_RAW" \
-	-v REINSTALLRAW="$REINSTALL_RAW" \
-	-v CLASSCSV="$TEMP/classification.tsv" \
-	-v USERROOT="$ROOT" \
-	-v GLOBALROOT="$GLOBAL_ROOT" \
-	-v INCLUDEGLOBAL="$INCLUDE_GLOBAL" \
-	-v OUTDIR="$OUT" \
-	-v TEMPDIR="$TEMP" \
-	-v SKIPPED="$SKIPPED" \
-	-v VERBOSEFLAG="$VERBOSE" \
-	-v CONSERVATIVEFLAG="$CONSERVATIVE" \
-	-f "$AWKPROG" </dev/null
+    -v FIELDCSV="$TEMP/fields.csv" \
+    -v SUMMARYCSV="$TEMP/summary.csv" \
+    -v FINDINGCSV="$TEMP/findings.csv" \
+    -v HIGHCSV="$TEMP/high-review.csv" \
+    -v PRIORITYCSV="$TEMP/priority-apps.csv" \
+    -v JSONLFILE="$TEMP/collection.jsonl" \
+    -v REPORTFILE="$TEMP/report.txt" \
+    -v RESETRAW="$RESET_RAW" \
+    -v REINSTALLRAW="$REINSTALL_RAW" \
+    -v CLASSCSV="$TEMP/classification.tsv" \
+    -v USERROOT="$ROOT" \
+    -v GLOBALROOT="$GLOBAL_ROOT" \
+    -v INCLUDEGLOBAL="$INCLUDE_GLOBAL" \
+    -v OUTDIR="$OUT" \
+    -v TEMPDIR="$TEMP" \
+    -v SKIPPED="$SKIPPED" \
+    -v VERBOSEFLAG="$VERBOSE" \
+    -v CONSERVATIVEFLAG="$CONSERVATIVE" \
+    -f "$AWKPROG" </dev/null
 RC=$?
 
 if [ "$RC" -ne 0 ]; then
-	echo "ERROR: awk returned exit code $RC. Inspect $TEMP/report.txt" >&2
-	exit "$RC"
+    echo "ERROR: awk returned exit code $RC. Inspect $TEMP/report.txt" >&2
+    exit "$RC"
 fi
 
 # Final lists: sorted, deduplicated, bare app names, no header, no BOM.
-LC_ALL=C sort -u "$RESET_RAW" >"$RESET_FINAL"
-LC_ALL=C sort -u "$REINSTALL_RAW" >"$REINSTALL_FINAL"
+LC_ALL=C sort -u "$RESET_RAW" > "$RESET_FINAL"
+LC_ALL=C sort -u "$REINSTALL_RAW" > "$REINSTALL_FINAL"
 
-RESET_N="$(wc -l <"$RESET_FINAL" | tr -d ' ')"
-REINSTALL_N="$(wc -l <"$REINSTALL_FINAL" | tr -d ' ')"
+RESET_N="$(wc -l < "$RESET_FINAL" | tr -d ' ')"
+REINSTALL_N="$(wc -l < "$REINSTALL_FINAL" | tr -d ' ')"
 
 echo "Scoop installed-manifest collector"
 echo "--------------------------------------------------------"
@@ -724,9 +716,9 @@ printf '  %-20s %5s package(s)\n' "reset.txt" "$RESET_N"
 printf '  %-20s %5s package(s)\n' "reinstall.txt" "$REINSTALL_N"
 echo "------------------------------------------------------------------"
 if [ "$REINSTALL_N" -gt 0 ]; then
-	echo "--- reinstall.txt ------------------------------------------------"
-	sed 's/^/  /' "$REINSTALL_FINAL"
-	echo "------------------------------------------------------------------"
+    echo "--- reinstall.txt ------------------------------------------------"
+    sed 's/^/  /' "$REINSTALL_FINAL"
+    echo "------------------------------------------------------------------"
 fi
 echo ""
 echo "To apply (PowerShell):"
