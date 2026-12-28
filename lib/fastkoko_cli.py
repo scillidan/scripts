@@ -24,7 +24,6 @@ import sys
 import urllib.error
 import urllib.request
 
-
 DEFAULT_URL = "http://localhost:8880/v1"
 DEFAULT_VOICE = "af_bella"
 DEFAULT_FORMAT = "mp3"
@@ -118,8 +117,8 @@ def _call_tts(text, args):
         method="POST",
     )
 
-    _log("POST {} (stream={})".format(url, args.stream), args.verbose)
-    _log("Payload: {}".format(payload), args.verbose)
+    _log(f"POST {url} (stream={args.stream})", args.verbose)
+    _log(f"Payload: {payload}", args.verbose)
 
     if args.play:
         _play_via_ffplay(req, args)
@@ -128,18 +127,16 @@ def _call_tts(text, args):
     out = sys.stdout.buffer if args.output is None else open(args.output, "wb")
     try:
         with urllib.request.urlopen(req, timeout=args.timeout) as resp:
-            _log("Response: {} {}".format(resp.status, resp.reason), args.verbose)
+            _log(f"Response: {resp.status} {resp.reason}", args.verbose)
             audio = resp.read()
             out.write(audio)
             out.flush()
-            _log("Wrote {} bytes of audio".format(len(audio)), args.verbose)
+            _log(f"Wrote {len(audio)} bytes of audio", args.verbose)
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(
-            "API HTTP error {}: {}".format(e.code, body or e.reason)
-        ) from e
+        raise RuntimeError(f"API HTTP error {e.code}: {body or e.reason}") from e
     except urllib.error.URLError as e:
-        raise RuntimeError("API connection error: {}".format(e.reason)) from e
+        raise RuntimeError(f"API connection error: {e.reason}") from e
     finally:
         if out is not sys.stdout.buffer:
             out.close()
@@ -161,24 +158,22 @@ def _play_via_ffplay(req, args):
 
     try:
         with urllib.request.urlopen(req, timeout=args.timeout) as resp:
-            _log("Response: {} {}".format(resp.status, resp.reason), args.verbose)
+            _log(f"Response: {resp.status} {resp.reason}", args.verbose)
             audio = resp.read()
             proc.stdin.write(audio)
             proc.stdin.flush()
-            _log("Wrote {} bytes of audio to ffplay".format(len(audio)), args.verbose)
+            _log(f"Wrote {len(audio)} bytes of audio to ffplay", args.verbose)
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(
-            "API HTTP error {}: {}".format(e.code, body or e.reason)
-        ) from e
+        raise RuntimeError(f"API HTTP error {e.code}: {body or e.reason}") from e
     except urllib.error.URLError as e:
-        raise RuntimeError("API connection error: {}".format(e.reason)) from e
+        raise RuntimeError(f"API connection error: {e.reason}") from e
     finally:
         proc.stdin.close()
 
     proc.wait()
     if proc.returncode != 0:
-        raise RuntimeError("ffplay exited with code {}".format(proc.returncode))
+        raise RuntimeError(f"ffplay exited with code {proc.returncode}")
 
 
 def main():
@@ -212,7 +207,7 @@ Examples:
     parser.add_argument(
         "--voice",
         default=DEFAULT_VOICE,
-        help="Voice to use (default: {}).".format(DEFAULT_VOICE),
+        help=f"Voice to use (default: {DEFAULT_VOICE}).",
     )
     parser.add_argument(
         "--format",
@@ -220,13 +215,13 @@ Examples:
         dest="format",
         default=DEFAULT_FORMAT,
         choices=SUPPORTED_FORMATS,
-        help="Output audio format (default: {}).".format(DEFAULT_FORMAT),
+        help=f"Output audio format (default: {DEFAULT_FORMAT}).",
     )
     parser.add_argument(
         "--speed",
         type=float,
         default=DEFAULT_SPEED,
-        help="Speech speed, 0.25-4.0 (default: {}).".format(DEFAULT_SPEED),
+        help=f"Speech speed, 0.25-4.0 (default: {DEFAULT_SPEED}).",
     )
     parser.add_argument(
         "--stream",
@@ -237,7 +232,7 @@ Examples:
     parser.add_argument(
         "--url",
         default=DEFAULT_URL,
-        help="FastKoko API base URL (default: {}).".format(DEFAULT_URL),
+        help=f"FastKoko API base URL (default: {DEFAULT_URL}).",
     )
     parser.add_argument(
         "--model",
@@ -258,13 +253,13 @@ Examples:
         "--volume",
         type=float,
         default=DEFAULT_VOLUME,
-        help="Volume multiplier (default: {}).".format(DEFAULT_VOLUME),
+        help=f"Volume multiplier (default: {DEFAULT_VOLUME}).",
     )
     parser.add_argument(
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT,
-        help="Request timeout in seconds (default: {}).".format(DEFAULT_TIMEOUT),
+        help=f"Request timeout in seconds (default: {DEFAULT_TIMEOUT}).",
     )
     parser.add_argument(
         "--play",
@@ -288,7 +283,7 @@ Examples:
             return 2
         _call_tts(text, args)
     except Exception as e:
-        print("Error: {}".format(e), file=sys.stderr)
+        print(f"Error: {e}", file=sys.stderr)
         return 1
 
     return 0

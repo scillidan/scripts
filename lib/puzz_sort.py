@@ -18,8 +18,8 @@ if sys.platform == "win32":
         stream.reconfigure(encoding="utf-8")
 
 SORTS = {
-    "alphabetical": lambda lines: list(sorted(lines)),
-    "length": lambda lines: list(sorted(lines, key=len)),
+    "alphabetical": lambda lines: sorted(lines),
+    "length": lambda lines: sorted(lines, key=len),
     "reverse": lambda lines: list(reversed(lines)),
 }
 

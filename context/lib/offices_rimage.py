@@ -39,7 +39,9 @@ def rimage_batch(images, codec_args, workers):
     if not images:
         return
     cmd = (
-        ["rimage"] + codec_args + ["--strip", "--quiet", f"-t{workers}"]
+        ["rimage"]
+        + codec_args
+        + ["--strip", "--quiet", f"-t{workers}"]
         + [str(p) for p in images]
     )
     subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -116,19 +118,28 @@ def compress_office(file_path, output=None, quality=75, effort=2, workers=4):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Compress images in Office documents"
-    )
+    parser = argparse.ArgumentParser(description="Compress images in Office documents")
     parser.add_argument("file", help="Office file to compress")
-    parser.add_argument("-o", "--output", help="Output file path (default: <dir>/_<name>)")
-    parser.add_argument("-q", "--quality", type=int, default=75, help="JPEG quality (default: 75)")
-    parser.add_argument("-e", "--effort", type=int, default=2, help="Oxipng effort level (default: 2)")
-    parser.add_argument("-t", "--workers", type=int, default=4, help="Number of threads (default: 4)")
+    parser.add_argument(
+        "-o", "--output", help="Output file path (default: <dir>/_<name>)"
+    )
+    parser.add_argument(
+        "-q", "--quality", type=int, default=75, help="JPEG quality (default: 75)"
+    )
+    parser.add_argument(
+        "-e", "--effort", type=int, default=2, help="Oxipng effort level (default: 2)"
+    )
+    parser.add_argument(
+        "-t", "--workers", type=int, default=4, help="Number of threads (default: 4)"
+    )
     args = parser.parse_args()
 
     b, a = compress_office(
-        args.file, output=args.output,
-        quality=args.quality, effort=args.effort, workers=args.workers,
+        args.file,
+        output=args.output,
+        quality=args.quality,
+        effort=args.effort,
+        workers=args.workers,
     )
     if b == a:
         sys.exit(0)

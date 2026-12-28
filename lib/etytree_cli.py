@@ -23,12 +23,11 @@ import json
 import ssl
 import sys
 import time
-import urllib.request
-import urllib.parse
 import urllib.error
+import urllib.parse
+import urllib.request
 from collections import defaultdict
 from pathlib import Path
-from html import escape as html_escape
 
 API_BASE = "https://api.etymologyexplorer.com/prod"
 USER_AGENT = "etytree-cli/1.0"
@@ -215,14 +214,14 @@ def main():
         description="Etymology tree visualizer for the terminal",
     )
     parser.add_argument("word", help="Word to look up")
-    parser.add_argument(
-        "--lang", default="English", help="Language (default: English)"
-    )
+    parser.add_argument("--lang", default="English", help="Language (default: English)")
     parser.add_argument(
         "--no-color", action="store_true", help="Disable colored output (terminal mode)"
     )
     parser.add_argument(
-        "--reverse", "-r", action="store_true",
+        "--reverse",
+        "-r",
+        action="store_true",
         help="Reverse tree: roots at top, queried word at leaves",
     )
     parser.add_argument(

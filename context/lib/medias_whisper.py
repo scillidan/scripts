@@ -8,9 +8,9 @@
 #   fix <srt>       — fix zero-duration entries, split long lines (>30 chars)
 #   nopunc <src> <dst> — strip punctuation to spaces (for TTS)
 
-import sys
-import re
 import os
+import re
+import sys
 
 MIN_DURATION_MS = 1000
 MAX_CHARS = 30
@@ -208,9 +208,13 @@ def strip_punctuation_srt(content):
     output = []
     for line in lines:
         stripped = line.strip()
-        if re.match(r"^\d+$", stripped) or re.match(
-            r"\d{2}:\d{2}:\d{2},\d{3}\s*-->\s*\d{2}:\d{2}:\d{2},\d{3}$", stripped
-        ) or stripped == "":
+        if (
+            re.match(r"^\d+$", stripped)
+            or re.match(
+                r"\d{2}:\d{2}:\d{2},\d{3}\s*-->\s*\d{2}:\d{2}:\d{2},\d{3}$", stripped
+            )
+            or stripped == ""
+        ):
             output.append(line)
         else:
             text = line

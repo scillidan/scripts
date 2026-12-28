@@ -48,10 +48,14 @@ import pyperclip
 def lt_check(text, api_url, lang, **kwargs):
     data = {"text": text, "language": lang}
     for key in (
-        "mother_tongue", "preferred_variants", "enabled_rules",
-        "disabled_rules", "enabled_categories", "disabled_categories",
+        "mother_tongue",
+        "preferred_variants",
+        "enabled_rules",
+        "disabled_rules",
+        "enabled_categories",
+        "disabled_categories",
     ):
-        if key in kwargs and kwargs[key]:
+        if kwargs.get(key):
             data[key] = kwargs[key]
     if kwargs.get("enabled_only"):
         data["enabledOnly"] = "true"
@@ -89,7 +93,9 @@ def format_html(response):
     parts: list[str] = []
     blocks = _render_error_blocks(response)
     if not blocks:
-        parts.append('<span style="color:green;font-weight:bold">\u2713</span> No errors found.')
+        parts.append(
+            '<span style="color:green;font-weight:bold">\u2713</span> No errors found.'
+        )
         return "<br>".join(parts)
 
     for before, bad, after, offset, length, replacements in blocks:
@@ -101,7 +107,12 @@ def format_html(response):
             f'<span style="color:red;font-weight:bold">\u2717</span> '
             f'{b_esc}<span style="color:red;font-weight:bold">{bad_esc}</span>{a_esc}'
         )
-        caret = "&nbsp;" * (offset + 2) + '<span style="color:red;font-weight:bold">' + "^" * length + "</span>"
+        caret = (
+            "&nbsp;" * (offset + 2)
+            + '<span style="color:red;font-weight:bold">'
+            + "^" * length
+            + "</span>"
+        )
 
         parts.append(line)
         parts.append(caret)
@@ -168,16 +179,26 @@ def format_plain(response):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="LanguageTool API wrapper for GoldenDict")
-    parser.add_argument("--api-url", required=True,
-                        help="LanguageTool API URL, e.g. http://localhost:8040/v2/")
+    parser = argparse.ArgumentParser(
+        description="LanguageTool API wrapper for GoldenDict"
+    )
+    parser.add_argument(
+        "--api-url",
+        required=True,
+        help="LanguageTool API URL, e.g. http://localhost:8040/v2/",
+    )
     parser.add_argument("--lang", required=True)
-    parser.add_argument("--html", action="store_true",
-                        help="Output colored HTML (for GoldenDict, requires monospace font)")
-    parser.add_argument("--ansi", action="store_true",
-                        help="Output ANSI colored text (for terminal)")
-    parser.add_argument("--clipboard", action="store_true",
-                        help="Read input from system clipboard")
+    parser.add_argument(
+        "--html",
+        action="store_true",
+        help="Output colored HTML (for GoldenDict, requires monospace font)",
+    )
+    parser.add_argument(
+        "--ansi", action="store_true", help="Output ANSI colored text (for terminal)"
+    )
+    parser.add_argument(
+        "--clipboard", action="store_true", help="Read input from system clipboard"
+    )
     parser.add_argument("--mother-tongue", default=None)
     parser.add_argument("--preferred-variants", default=None)
     parser.add_argument("--enabled-rules", default=None)
@@ -186,8 +207,9 @@ def main() -> None:
     parser.add_argument("--disabled-categories", default=None)
     parser.add_argument("--enabled-only", action="store_true")
     parser.add_argument("--picky", action="store_true")
-    parser.add_argument("text", nargs="*",
-                        help="Text to check (reads from stdin if not provided)")
+    parser.add_argument(
+        "text", nargs="*", help="Text to check (reads from stdin if not provided)"
+    )
     args = parser.parse_args()
 
     if args.clipboard:

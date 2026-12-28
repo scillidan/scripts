@@ -18,9 +18,9 @@ import re
 import sys
 
 try:
-    from pypinyin import lazy_pinyin, Style
-    import ToJyutping
     import opencc
+    import ToJyutping
+    from pypinyin import Style, lazy_pinyin
 except ImportError as e:
     print(f"Error: Missing dependency: {e}")
     print("Please install: pip install opencc-python-reimplemented pypinyin ToJyutping")
