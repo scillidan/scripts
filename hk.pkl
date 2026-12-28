@@ -3,10 +3,7 @@ import "hk:/Builtins.pkl"
 
 fail_fast = false
 
-local binary_excludes = List(
-  "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.ico",
-  "*.ogg", "*.mp3", "*.wav", "*.ttf", "*.otf", "*.zip"
-)
+local binary_excludes = List( "*.png", "*.ico" )
 
 steps {
   ["merge-conflict"] = Builtins.check_merge_conflict
