@@ -19,7 +19,7 @@
 if [ $# -eq 0 ]; then
 	echo "Error: No paths selected"
 	echo "Press Enter to exit..."
-	read
+	read -r
 	exit 1
 fi
 
@@ -28,18 +28,52 @@ case "$(uname -s)" in
 MINGW* | MSYS* | CYGWIN*) IS_WIN=1 ;;
 esac
 
-printf "Destination directory [.]: "
-read dest
-dest=${dest:-.}
-case "$dest" in
-"~") dest=$HOME ;;
-\~/*) dest=$HOME/${dest#\~/} ;;
-esac
+# Accepts C:\..., C:/..., /c/..., ~, $VAR and %VAR% forms.
+expand_path() {
+	p=$1
+	case "$p" in
+	\"*\")
+		p=${p#\"}
+		p=${p%\"}
+		;;
+	esac
+	while [[ "$p" =~ %([A-Za-z_][A-Za-z0-9_]*)% ]]; do
+		var=${BASH_REMATCH[1]}
+		p=${p//"${BASH_REMATCH[0]}"/"${!var:-}"}
+	done
+	while [[ "$p" =~ \$([A-Za-z_][A-Za-z0-9_]*) ]]; do
+		var=${BASH_REMATCH[1]}
+		p=${p//"\$"$var/"${!var:-}"}
+	done
+	case "$p" in
+	"~") p=$HOME ;;
+	\~/*) p=$HOME/${p#"~/"} ;;
+	\~\\*) p=$HOME/${p#"~\\"} ;;
+	esac
+	if [ "$IS_WIN" = 1 ]; then
+		p=$(cygpath -u "$p") || return 1
+	fi
+	p=${p%$'\r'}
+	while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do
+		p=${p%/}
+	done
+	printf '%s\n' "$p"
+}
 
-if [ ! -d "$dest" ]; then
-	echo "Error: Destination is not a directory: $dest"
+printf "Destination directory [.]: "
+read -r dest
+dest=${dest:-.}
+if ! dest=$(expand_path "$dest"); then
+	echo "Error: Invalid destination path: $dest"
 	echo "Press Enter to exit..."
-	read
+	read -r
+	exit 1
+fi
+
+if [ ! -d "$dest" ] && ! mkdir -p "$dest" 2>/dev/null; then
+	echo "Error: Destination is not a directory and cannot be created: $dest"
+	echo "Press Enter to exit..."
+	read -r
 	exit 1
 fi
 dest=$(cd "$dest" && pwd)
@@ -47,6 +81,11 @@ dest=$(cd "$dest" && pwd)
 error=0
 
 for file in "$@"; do
+	if ! file=$(expand_path "$file"); then
+		echo "Error: Cannot resolve path: $file"
+		error=1
+		continue
+	fi
 	if [ ! -e "$file" ]; then
 		echo "Error: Path not found: $file"
 		error=1
@@ -60,8 +99,8 @@ for file in "$@"; do
 		continue
 	fi
 	base=$(basename "$file")
-	src="$src_dir/$base"
-	link="$dest/$base"
+	src="${src_dir%/}/$base"
+	link="${dest%/}/$base"
 
 	if [ -e "$link" ] || [ -L "$link" ]; then
 		echo "Error: Link already exists: $link"
@@ -91,7 +130,7 @@ done
 
 if [ $error -ne 0 ]; then
 	echo "Press Enter to exit..."
-	read
+	read -r
 fi
 
 exit $error
