@@ -1,0 +1,24 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+fail_fast = false
+
+local binary_excludes = List(
+  "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.ico",
+  "*.ogg", "*.mp3", "*.wav", "*.ttf", "*.otf", "*.zip"
+)
+
+steps {
+  ["merge-conflict"] = Builtins.check_merge_conflict
+  ["large-files"] = Builtins.check_added_large_files
+  ["shebang"] = Builtins.check_executables_have_shebangs
+
+  ["ruff"] = Builtins.ruff
+  ["ruff-format"] = (Builtins.ruff_format) { depends = "ruff" }
+
+  ["shfmt"] = Builtins.shfmt
+  ["shellcheck"] = Builtins.shellcheck
+
+  ["trailing-whitespace"] = (Builtins.trailing_whitespace) { exclude = binary_excludes }
+  ["newlines"] = (Builtins.newlines) { exclude = binary_excludes }
+}
