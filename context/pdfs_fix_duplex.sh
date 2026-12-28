@@ -19,36 +19,36 @@
 #     ./pdfs_fix_duplex.sh <a.pdf> <b.pdf>
 
 if [ $# -ne 2 ]; then
-    echo "Error: Please select exactly 2 PDF files"
-    echo "Press Enter to exit..."
-    read
-    exit 1
+	echo "Error: Please select exactly 2 PDF files"
+	echo "Press Enter to exit..."
+	read
+	exit 1
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 for file in "$1" "$2"; do
-    ext=".${file##*.}"
-    case "$ext" in
-        .pdf|.PDF) ;;
-        *)
-            echo "Error: Not a PDF file: $file"
-            echo "Press Enter to exit..."
-            read
-            exit 1
-            ;;
-    esac
+	ext=".${file##*.}"
+	case "$ext" in
+	.pdf | .PDF) ;;
+	*)
+		echo "Error: Not a PDF file: $file"
+		echo "Press Enter to exit..."
+		read
+		exit 1
+		;;
+	esac
 done
 
 echo "Fixing duplex order..."
 echo ""
 
 if uv run "$SCRIPT_DIR/lib/pdfs_fix_duplex.py" "$1" "$2"; then
-    echo ""
-    echo "Done. Press Enter to exit..."
-    read
+	echo ""
+	echo "Done. Press Enter to exit..."
+	read
 else
-    echo "Press Enter to exit..."
-    read
-    exit 1
+	echo "Press Enter to exit..."
+	read
+	exit 1
 fi

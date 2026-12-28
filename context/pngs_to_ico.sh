@@ -15,14 +15,14 @@
 error=0
 
 for file in "$@"; do
-    output="${file%.*}.ico"
-    if ! magick -quiet "$file" -alpha on -background transparent -resize 256x256 -gravity center -extent 256x256 -filter Lanczos -strip -define icon:auto-resize=256,128,96,64,48,32,24,16 "$output"; then
-        echo "Error: Failed to convert $file"
-        error=1
-    fi
+	output="${file%.*}.ico"
+	if ! magick -quiet "$file" -alpha on -background transparent -resize 256x256 -gravity center -extent 256x256 -filter Lanczos -strip -define icon:auto-resize=256,128,96,64,48,32,24,16 "$output"; then
+		echo "Error: Failed to convert $file"
+		error=1
+	fi
 done
 
 if [ $error -ne 0 ]; then
-    echo "Press Enter to exit..."
-    read
+	echo "Press Enter to exit..."
+	read
 fi

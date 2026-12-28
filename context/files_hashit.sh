@@ -15,15 +15,15 @@
 error=0
 
 for file in "$@"; do
-    if ! hashit "$file"; then
-        echo "Error: Failed to hash $file"
-        error=1
-    fi
+	if ! hashit "$file"; then
+		echo "Error: Failed to hash $file"
+		error=1
+	fi
 done
 
 if [ $error -ne 0 ]; then
-    echo "Press Enter to exit..."
-    read
+	echo "Press Enter to exit..."
+	read
 fi
 
 echo ""

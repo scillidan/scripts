@@ -36,17 +36,25 @@ usage() {
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--to)
-		[ $# -ge 2 ] || { echo "Error: --to needs a value"; exit 1; }
+		[ $# -ge 2 ] || {
+			echo "Error: --to needs a value"; exit 1
+		}
 		to="$2"
 		shift 2
 		;;
-	--to=*) to="${1#--to=}"; shift ;;
+	--to=*)
+		to="${1#--to=}"; shift
+		;;
 	--prep)
-		[ $# -ge 2 ] || { echo "Error: --prep needs a value"; exit 1; }
+		[ $# -ge 2 ] || {
+			echo "Error: --prep needs a value"; exit 1
+		}
 		prep="$2"
 		shift 2
 		;;
-	--prep=*) prep="${1#--prep=}"; shift ;;
+	--prep=*)
+		prep="${1#--prep=}"; shift
+		;;
 	-h | --help)
 		usage
 		exit 0

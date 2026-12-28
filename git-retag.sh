@@ -5,16 +5,16 @@
 tag_name="$1"
 
 if [ -z "$tag_name" ]; then
-  echo "Usage: $(basename "$0") <tag>"
-  exit 1
+	echo "Usage: $(basename "$0") <tag>"
+	exit 1
 fi
 
 # Delete local tag if exists
 if git tag | grep -q "^${tag_name}$"; then
-  echo "Deleting local tag: $tag_name"
-  git tag -d "$tag_name"
+	echo "Deleting local tag: $tag_name"
+	git tag -d "$tag_name"
 else
-  echo "Local tag '$tag_name' not found, skipping deletion."
+	echo "Local tag '$tag_name' not found, skipping deletion."
 fi
 
 # Delete remote tag

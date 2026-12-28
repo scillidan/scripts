@@ -33,7 +33,7 @@ is_op() { # 1: option -> succeeds if it is a known, non-empty op
 
 op_by_number() { # 1: number -> print the 1-based option name (generated from OPS)
 	case "$1" in
-		'' | *[!0-9]*) return 1 ;;
+	'' | *[!0-9]*) return 1 ;;
 	esac
 	[ "$1" -ge 1 ] 2>/dev/null || return 1
 	name=$(printf '%s\n' "$OPS" | sed -n "${1}p")
@@ -42,9 +42,9 @@ op_by_number() { # 1: number -> print the 1-based option name (generated from OP
 }
 
 clean_choice() { # strip CR, control chars and ANSI CSI (bracketed paste / arrow keys)
-	printf '%s' "$1" \
-		| tr -d '\000-\037\177' \
-		| sed 's/\[[0-9;?]*~//g; s/\[[0-9;]*[A-Za-z]//g'
+	printf '%s' "$1" |
+		tr -d '\000-\037\177' |
+		sed 's/\[[0-9;?]*~//g; s/\[[0-9;]*[A-Za-z]//g'
 }
 
 select_op() {
@@ -54,7 +54,10 @@ select_op() {
 			printf "  %2d) %-16s %s\n", NR, $1, substr($0, index($0, ":") + 1)
 		}'
 		printf "Choice (number or name): "
-		read -r choice || { echo; echo "No interactive input; pass an option explicitly"; return 1; }
+		read -r choice || {
+			echo
+			echo "No interactive input; pass an option explicitly"; return 1
+		}
 		choice=$(clean_choice "$choice")
 		if is_op "$choice"; then
 			op=$choice
@@ -84,7 +87,9 @@ case "$1" in
 	;;
 esac
 
-[ -n "$op" ] || { echo "Error: no transform selected"; exit 2; }
+[ -n "$op" ] || {
+	echo "Error: no transform selected"; exit 2
+}
 
 uv run "$PY_SCRIPT" "$op" "$@"
 error=$?

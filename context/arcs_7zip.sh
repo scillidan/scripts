@@ -35,7 +35,10 @@
 BATCH=0
 FORCE_EXTRACT=0
 for _a in "$@"; do
-	[ "$_a" = "--dc" ] && { BATCH=1; FORCE_EXTRACT=1; }
+	[ "$_a" = "--dc" ] && {
+		BATCH=1
+		FORCE_EXTRACT=1
+	}
 done
 _n=$#
 _i=0
@@ -49,7 +52,9 @@ while [ "$_i" -lt "$_n" ]; do
 done
 
 SEVENZ=${SEVENZ:-7z}
-command -v "$SEVENZ" >/dev/null 2>&1 || { echo "Error: $SEVENZ not on PATH"; exit 1; }
+command -v "$SEVENZ" >/dev/null 2>&1 || {
+	echo "Error: $SEVENZ not on PATH"; exit 1
+}
 
 IS_WIN=0
 case "$(uname -s)" in
@@ -71,7 +76,9 @@ NESTED="7z zip rar cb7 cbr cbt cbz 001 tar gz bz2 xz lzma z lzh cab iso wim swm 
 win_path() {
 	if [ "$IS_WIN" = 1 ]; then
 		_w=$(cygpath -w "$1" 2>/dev/null)
-		[ -n "$_w" ] && { printf '%s' "$_w"; return 0; }
+		[ -n "$_w" ] && {
+			printf '%s' "$_w"; return 0
+		}
 	fi
 	printf '%s' "$1"
 }
@@ -84,7 +91,7 @@ win_path() {
 # Do NOT key off the "----------" separator: its shape varies by build.
 count_items() {
 	_n=$("$SEVENZ" l -slt "$(win_path "$1")" 2>>"$LOG" | grep -c '^Path = ')
-	_r=$(( ${_n:-0} - 1 ))
+	_r=$((${_n:-0} - 1))
 	[ "$_r" -lt 0 ] && _r=0
 	echo "$_r"
 }
@@ -106,7 +113,7 @@ ext_is() {
 	return 1
 }
 is_archive() { ext_is "$1" "$EXTS"; }
-is_nested()  { ext_is "$1" "$NESTED"; }
+is_nested() { ext_is "$1" "$NESTED"; }
 
 # Win32 forbids these in names 7z itself must create. On Linux they are legal
 # but normalising anyway keeps archive/target names identical on both systems.
@@ -120,8 +127,12 @@ fail() {
 }
 
 extract() {
-	arc="$1"; cp="$2"; depth="${3:-0}"
-	[ -f "$arc" ] || { echo "Error: File not found: $arc"; return 1; }
+	arc="$1"
+	cp="$2"
+	depth="${3:-0}"
+	[ -f "$arc" ] || {
+		echo "Error: File not found: $arc"; return 1
+	}
 
 	: >"$LOG"
 	items=$(count_items "$arc")
@@ -140,7 +151,7 @@ extract() {
 	# rm -f every unrelated archive sitting next to it.
 	# Unique per call: a nested extract must not overwrite/delete the list
 	# its caller is still walking in its own find | while loop.
-	PRE_SEQ=$(( ${PRE_SEQ:-0} + 1 ))
+	PRE_SEQ=$((${PRE_SEQ:-0} + 1))
 	pre="$LOG.pre.$PRE_SEQ"
 	find "$out" -maxdepth 1 -type f 2>/dev/null >"$pre"
 
@@ -164,7 +175,10 @@ extract() {
 }
 
 nested() {
-	out="$1"; cp="$2"; depth="$3"; pre="$4"
+	out="$1"
+	cp="$2"
+	depth="$3"
+	pre="$4"
 	nd=$((depth + 1))
 	# GNU find ships with Linux AND Git Bash. No "set --" here: it would
 	# clobber the caller's "$@".
@@ -182,7 +196,7 @@ nested() {
 }
 
 create() {
-	for item do
+	for item; do
 		dir=$(dirname "$item" | sed 's|[/\\]$||')
 		name=$(sanitize "$(basename "$item")")
 		[ -d "$item" ] || name=$(printf '%s' "$name" | sed 's/\.[^.]*$//')
@@ -192,7 +206,9 @@ create() {
 			read ans
 			case "$ans" in
 			y | Y | yes) rm -f "$out" ;;
-			*) echo "Skipped"; continue ;;
+			*)
+				echo "Skipped"; continue
+				;;
 			esac
 		fi
 		printf 'Creating %s ... ' "$(basename "$out")"
@@ -223,7 +239,9 @@ fm=0
 list=""
 while [ $# -gt 0 ]; do
 	case "$1" in
-	-a) mode=create; shift ;;
+	-a)
+		mode=create; shift
+		;;
 	--xc=*)
 		cp="${1#--xc=}"
 		# Numeric code pages are the portable spelling. NOTE: -mcp is reliable
@@ -237,35 +255,54 @@ while [ $# -gt 0 ]; do
 		shift
 		;;
 	--dc) shift ;;
-	--list=*) list="${1#--list=}"; shift ;;
-	-o) fm=1; shift ;;
-	--) shift; break ;;
-	-*) echo "Error: Unknown option $1"; exit 1 ;;
+	--list=*)
+		list="${1#--list=}"; shift
+		;;
+	-o)
+		fm=1; shift
+		;;
+	--)
+		shift; break
+		;;
+	-*)
+		echo "Error: Unknown option $1"; exit 1
+		;;
 	*) break ;;
 	esac
 done
 
 # Older DC cannot emit %p{"}{"}: read a %L / %LQ selection list instead.
 if [ -n "$list" ]; then
-	[ -f "$list" ] || { echo "Error: list not found: $list"; exit 1; }
+	[ -f "$list" ] || {
+		echo "Error: list not found: $list"; exit 1
+	}
 	set --
 	while IFS= read -r line || [ -n "$line" ]; do
 		line=$(printf '%s' "$line" | tr -d '\r')
 		case "$line" in
-		\"*\") line=${line#\"}; line=${line%\"} ;;
+		\"*\")
+			line=${line#\"}
+			line=${line%\"}
+			;;
 		esac
 		[ -n "$line" ] && set -- "$@" "$line"
-	done < "$list"
+	done <"$list"
 fi
 
-[ $# -gt 0 ] || { echo "Error: No files specified"; exit 1; }
-[ "$BATCH" = 1 ] && [ "$mode" = create ] && { echo "Error: --dc is extract-only"; exit 1; }
+[ $# -gt 0 ] || {
+	echo "Error: No files specified"; exit 1
+}
+[ "$BATCH" = 1 ] && [ "$mode" = create ] && {
+	echo "Error: --dc is extract-only"; exit 1
+}
 
 # No -a and no archive-looking input -> create (disabled by --dc).
 if [ "$mode" = extract ] && [ "$fm" = 0 ] && [ "$FORCE_EXTRACT" = 0 ]; then
 	all=1
 	for f in "$@"; do
-		is_archive "$f" && { all=0; break; }
+		is_archive "$f" && {
+			all=0; break
+		}
 	done
 	[ "$all" = 1 ] && mode=create
 fi
@@ -282,7 +319,9 @@ if [ "$fm" = 1 ]; then
 		for f in "$@"; do "$SEVENZ" l "$(win_path "$f")" || err=1; done
 	fi
 elif [ "$mode" = create ]; then
-	[ "$BATCH" = 1 ] && { echo "Error: --dc is extract-only"; exit 1; }
+	[ "$BATCH" = 1 ] && {
+		echo "Error: --dc is extract-only"; exit 1
+	}
 	create "$@"
 else
 	for f in "$@"; do

@@ -10,5 +10,5 @@ pnpm store prune
 yarn cache clean
 
 if [ "$IS_WINDOWS" = 1 ]; then
-  powershell -NoProfile -Command 'scoop cache rm *'
+	powershell -NoProfile -Command 'scoop cache rm *'
 fi
