@@ -85,7 +85,6 @@ select_sub_index() {
 		return 1
 	fi
 
-	total=$(printf '%s\n' "$SUBS" | wc -l)
 	echo ""
 	echo "  a) Extract all subtitle tracks"
 	printf "Enter number or a (Default 1): "
@@ -93,7 +92,6 @@ select_sub_index() {
 	choice=${choice:-1}
 
 	SELECTED_INDEX="$choice"
-	SELECTED_TOTAL="$total"
 	return 0
 }
 

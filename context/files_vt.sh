@@ -61,14 +61,14 @@ trap 'rm -f "$LIST" "$OUT" "$ERR" "$SEEN" "$FLAGS"' 0 1 2 3 15
 if ! command -v vt >/dev/null 2>&1; then
 	echo "Error: 'vt' not found in PATH. Install vt-cli and put vt/vt.exe in PATH."
 	echo "Press Enter to exit..."
-	read dummy
+	read -r _
 	exit 1
 fi
 
 if [ -z "${VT_APIKEY:-}" ] && [ -z "${VTCLI_APIKEY:-}" ] && [ ! -f "$HOME/.vt.toml" ]; then
 	echo "Error: no API key found. Run 'vt init', or set VTCLI_APIKEY / VT_APIKEY."
 	echo "Press Enter to exit..."
-	read dummy
+	read -r _
 	exit 1
 fi
 
@@ -279,7 +279,7 @@ echo "Report pages: https://www.virustotal.com/gui/file/<sha256>"
 
 if { [ "$error" -ne 0 ] || [ "$unknown" -gt 0 ] || [ "$submitted" -gt 0 ] || [ "$PAUSE" -eq 1 ]; } && [ -t 0 ]; then
 	echo "Press Enter to exit..."
-	read dummy
+	read -r _
 fi
 
 exit $error

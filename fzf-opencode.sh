@@ -102,7 +102,7 @@ resolve_bin() {
 		"${APPDATA:-}/npm/node_modules/@opencode/cli/bin/opencode.exe"; do
 		[[ -z $c ]] && continue
 		if [[ $c == */* ]]; then [[ -x $c ]] || continue; else command -v "$c" >/dev/null 2>&1 || continue; fi
-		if "$c" --version 2>/dev/null | grep -qE '(^|[[:space:]])v?2\.[0-9]+'; then
+		if grep -qE '(^|[[:space:]])v?2\.[0-9]+' < <("$c" --version 2>/dev/null); then
 			printf '%s' "$c"; return
 		fi
 	done
@@ -269,8 +269,8 @@ session_lines() {
       (.location.directory // ""), ((.model.providerID // "") + "/" + (.model.id // "")),
       (.outcome // "") ] | @tsv' <<<"$sessions" >"$raw" 2>/dev/null || return 1
 
-	local id st upd title dir model outcome display detail
-	while IFS=$'\t' read -r id st upd title dir model outcome; do
+	local id st upd title dir model _outcome display detail
+	while IFS=$'\t' read -r id st upd title dir model _outcome; do
 		[[ -z $id ]] && continue
 		display="$id - ${title//$'\t'/ }"
 		detail=$(printf 'ID:      %s\nStatus:  %s\nTitle:   %s\nDir:     %s\nModel:   %s\nUpdated: %s\nResume:  %s\n' \

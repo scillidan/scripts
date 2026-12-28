@@ -33,7 +33,7 @@ read dest
 dest=${dest:-.}
 case "$dest" in
 "~") dest=$HOME ;;
-"~/"*) dest=$HOME/${dest#\~/} ;;
+\~/*) dest=$HOME/${dest#\~/} ;;
 esac
 
 if [ ! -d "$dest" ]; then

@@ -248,5 +248,5 @@ if [ -n "$WINDOWS" ]; then
 	MSYS_NO_PATHCONV=1 cmd /c mklink /J "$(cygpath -w "$MPV_DATA")" "$(cygpath -w "$MPVC_VIDEO")"
 else
 	rm -rf "$MPV_DOTDIR"
-	cp -r "$MPVC_VIDEO" "$MPV_DOTDIR"
+	cp -R "$MPVC_VIDEO" "$MPV_DOTDIR"
 fi

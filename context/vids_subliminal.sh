@@ -61,8 +61,6 @@ fi
 
 # ── Supported video extensions ───────────────────────────────────────────────
 
-SUPPORTED_EXT="\.mp4$\|\.mkv$\|\.avi$\|\.mov$\|\.wmv$\|\.flv$\|\.m4v$\|\.webm$\|\.ogv$\|\.ts$\|\.m2ts$\|\.vob$"
-
 # ── Language lists (IETF alpha2 codes, with region variants) ────────────────
 # Subliminal CLI accepts IETF codes: en, zh-CN, pt-BR, etc.
 # zho is a macro-language; zh-CN and zh-TW are the common variants.
@@ -398,7 +396,8 @@ elif [ -n "$SUBLIMINAL_TITLE" ]; then
 	TITLE="$SUBLIMINAL_TITLE"
 else
 	# Use first video to pick title
-	eval "first=\$vid_0"
+	# shellcheck disable=SC2154 # vid_0 is assigned via eval above
+	first="${vid_0}"
 	select_title "$first"
 	TITLE="$SELECTED_TITLE"
 fi

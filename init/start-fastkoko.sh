@@ -21,6 +21,7 @@ esac
 cd "$USERHOME/Local/OptAud/Kokoro-FastAPI" || exit 1
 
 if [[ -f "$VENV_ACT" ]]; then
+	# shellcheck disable=SC1090
 	source "$VENV_ACT"
 else
 	echo "Virtual environment not found at: $VENV_ACT"

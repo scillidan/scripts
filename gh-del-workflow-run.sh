@@ -54,7 +54,7 @@ for part in "${PARTS[@]}"; do
 	fi
 done
 
-SELECTED_IDXS=($(echo "${SELECTED_IDXS[@]}" | tr ' ' '\n' | sort -n | uniq))
+mapfile -t SELECTED_IDXS < <(printf '%s\n' "${SELECTED_IDXS[@]}" | sort -n | uniq)
 
 if [ ${#SELECTED_IDXS[@]} -eq 0 ]; then
 	echo "Nothing selected. Aborted."
@@ -131,7 +131,7 @@ for idx in "${SELECTED_IDXS[@]}"; do
 		WF_ALL_RUNS[$idx]=0
 	fi
 
-	SELECTED_RUN_IDXS=($(echo "${SELECTED_RUN_IDXS[@]}" | tr ' ' '\n' | sort -n | uniq))
+	mapfile -t SELECTED_RUN_IDXS < <(printf '%s\n' "${SELECTED_RUN_IDXS[@]}" | sort -n | uniq)
 
 	if [ ${#SELECTED_RUN_IDXS[@]} -eq 0 ]; then
 		echo "  (no runs selected for this workflow)"

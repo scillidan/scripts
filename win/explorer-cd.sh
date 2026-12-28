@@ -23,7 +23,8 @@ to_win_path() {
 		if [ -d "$p" ]; then
 			p="$(cd "$p" && pwd)"
 		else
-			local dir="$(dirname "$p")"
+			local dir
+			dir="$(dirname "$p")"
 			if [ -d "$dir" ]; then
 				p="$(cd "$dir" && pwd)/$(basename "$p")"
 			else

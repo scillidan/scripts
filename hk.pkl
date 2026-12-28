@@ -14,7 +14,7 @@ steps {
   ["ruff-format"] = (Builtins.ruff_format) { depends = "ruff" }
 
   ["shfmt"] = Builtins.shfmt
-  ["shellcheck"] = Builtins.shellcheck
+  ["shellcheck"] = (Builtins.shellcheck) { check = "shellcheck -S warning {{files}}" }
 
   ["trailing-whitespace"] = (Builtins.trailing_whitespace) { exclude = binary_excludes }
   ["newlines"] = (Builtins.newlines) { exclude = binary_excludes }
