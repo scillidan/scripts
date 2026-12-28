@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Extract selected pages from PDFs into one new PDF per input file.
 # Page syntax: single pages, ranges, or comma-separated lists, e.g.
 #   1 ; 1-3 ; 1,3 ; 1,3-5,8

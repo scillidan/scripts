@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Optimize images using yoga and ImageMagick
 #
 # Usage:

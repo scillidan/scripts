@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Remove EXIF/metadata from images and other media files (like ExifCleaner)
 # Works on anything exiftool supports: jpg/png/gif/tiff/webp/avif,
 # mp4/mov/mkv, mp3/m4a/flac, pdf, docx...

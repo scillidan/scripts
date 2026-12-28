@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Check files and dirs against VirusTotal with vt-cli (free API friendly)
 #
 # Strategy: hash locally -> look up the hash -> only optionally upload.

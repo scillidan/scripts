@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Open every URL from the clipboard in the default browser
 #
 # Usage:

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Convert PGS (SUP) files to SRT format using OCR
 #
 # Notes:

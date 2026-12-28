@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Personal setup script
 
 case "$(uname -s)" in

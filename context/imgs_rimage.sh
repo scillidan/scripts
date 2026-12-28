@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Optimize and resize images using Rimage (static) and gifsicle (animated GIF)
 # SVG files are skipped.
 # If optimization makes a file larger, the original is restored.

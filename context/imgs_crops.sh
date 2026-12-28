@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Crop images to multiple aspect-ratio & size variants
 #
 # Usage:

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Crop black borders from image files via ImageMagick trim
 #
 # Usage:

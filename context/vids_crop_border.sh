@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Crop black borders from video files via ffmpeg auto-detection
 #
 # Usage:

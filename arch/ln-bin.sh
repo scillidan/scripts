@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 lnbin() {
 	local source=$1
 	local target=$2

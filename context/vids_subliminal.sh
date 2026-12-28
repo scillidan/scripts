@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Download subtitles for video files using subliminal
 #
 #   https://github.com/Diaoul/subliminal

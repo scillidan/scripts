@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Notes:
 #   1. Clone and download all plugins written by comments.
 #   2. Run this script to setup plugins and dotfiles (from https://github.com/scillidan/dotfiles/tree/main/.config/mpv).

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Convert PNG/BMP/GIF/JPG/SVG files to multi-resolution ICO format
 #
 # Usage:

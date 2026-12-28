@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Extract embedded subtitles from video files using ffmpeg
 # Supports SRT, ASS, and SUP (PGS) subtitle formats extracted with stream copy
 #

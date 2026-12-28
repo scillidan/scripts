@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Compress images in Office documents (docx/pptx/xlsx) using rimage
 #
 # Usage:

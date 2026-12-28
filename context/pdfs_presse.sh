@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Batch compress PDFs using presse with before/after size comparison.
 #
 # Usage:

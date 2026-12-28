@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 #
 # Usage:
 #   ./script.sh [option|number] [text]   (no text: clipboard; no option: menu)

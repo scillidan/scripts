@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Flatten bitmap PDFs for printing: 1-bit black/white images, no color profile,
 # standard paper size. Removes the file-side causes of a gray background on paper.
 #

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Transcribe audio/video files to SRT using whisper.cpp
 #
 # Models:

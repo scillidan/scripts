@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Fix PDF page order from non-duplex scanning (2-file mode)
 # Select exactly 2 PDFs -> sorted alphabetically: A=odd pages, B=even pages
 #

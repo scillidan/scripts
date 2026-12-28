@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Create symbolic links to selected files/folders in a destination directory
 # Windows uses mklink (/J junction for directories so admin is not required),
 # Linux uses ln -s.

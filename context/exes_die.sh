@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Open files with Detect It Easy (DiE)
 #
 # Usage:

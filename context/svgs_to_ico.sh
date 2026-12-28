@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Convert SVG files to multi-size ICO icons
 #
 # Usage:

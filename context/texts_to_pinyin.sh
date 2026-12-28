@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Convert LRC/TXT/SRT/MD text to Mandarin Pinyin or Cantonese Jyutping
 #
 # Usage:

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Convert MP4/MKV to WebM with resolution downscale and audio normalization
 #
 # Usage:

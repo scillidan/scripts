@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Convert or pre-process subtitle files (LRC/SRT/VTT/ASS/SUP/MKV...) via seconv
 #
 # Usage:

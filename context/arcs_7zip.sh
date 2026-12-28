@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # arcs_7zip.sh - smart extract / create. Windows (Git Bash, MSYS2, Cygwin) + Linux.
 #
 # Assumption: bash/sh, 7z and THIS SCRIPT are already on PATH on every machine.

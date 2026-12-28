@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Embed a cover image into video files that lack thumbnail/cover art.
 # This makes Windows Explorer / file managers show a preview thumbnail.
 #

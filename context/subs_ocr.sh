@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # OCR image-based subtitles to SRT via seconv (Tesseract engine)
 #
 # Handles Blu-ray .sup, VobSub .sub/.idx, and image tracks inside mkv/mp4/ts/avi.

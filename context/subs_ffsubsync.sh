@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Sync subtitle timing to its video using ffsubsync
 #
 #   https://github.com/smacke/ffsubsync

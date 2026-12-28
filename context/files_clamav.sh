@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Scan files and dirs with ClamAV
 #
 # Usage:

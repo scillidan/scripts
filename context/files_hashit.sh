@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Show file hashes using hashit
 #
 # Usage:
